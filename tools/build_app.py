@@ -87,6 +87,37 @@ def _v(rep: dict | None, key: str):
     return [m["value"], m["ci95"][0], m["ci95"][1]]
 
 
+def checks_json(export_report: Path, scale_logs: list[Path], app_calibration: Path | None) -> list[dict]:
+    """Measured checks of the pipeline and the app, each written from its own output file."""
+    out = []
+    rep = json.loads(export_report.read_text())
+    d = rep["check"]["max_score_difference"]
+    out.append({"en": f"The phone model is the trained network exported to ONNX: on {rep['check']['tiles']} real tiles its "
+                      f"scores match PyTorch to within {d:.1e}.",
+                "zh": f"手机模型即导出为 ONNX 的训练网络：在 {rep['check']['tiles']} 个真实图块上，其得分与 PyTorch 相差不超过 {d:.1e}。"})
+    if scale_logs:
+        kept, nm = [], []
+        for f in scale_logs:
+            log = json.loads(f.read_text())
+            for src, c in log["calibration"].items():
+                (nm if src.endswith("nmaist_tanzania") else kept).append((src, c))
+        same = [c for _, c in kept if c["factor"] == 1.0 and not c["flagged"]]
+        fs = sorted({round(c["factor"], 3) for _, c in nm})
+        out.append({"en": f"White cell calibration, run by each of the {len(scale_logs)} held-out models without labels, left "
+                          f"{len(same)} of {len(kept)} held-out sites at their own scale and resized NM-AIST, photographed at "
+                          f"about five times the magnification, by ×{fs[0]} to ×{fs[-1]}.",
+                    "zh": f"{len(scale_logs)} 个留出模型各自在无标注条件下进行白细胞校准：{len(kept)} 个留出站点中有 {len(same)} 个保持原尺度；"
+                          f"放大倍数约为其他数据集五倍的 NM-AIST 被缩放 ×{fs[0]} 至 ×{fs[-1]}。"})
+    if app_calibration:
+        t = json.loads(app_calibration.read_text())
+        gap = max(abs(r["python"][0] - r["app"][0]) for r in t["per_factor"])
+        out.append({"en": f"In the browser, the app calibrated on the same {t['fields']} NM-AIST photos as the Python procedure "
+                          f"and chose the same factor, ×{t['app_factor']}; white cell counts per size differed by at most {gap}.",
+                    "zh": f"在浏览器中，应用在与 Python 流程相同的 {t['fields']} 张 NM-AIST 照片上完成校准，选择了相同的缩放系数 "
+                          f"×{t['app_factor']}；各尺寸下白细胞计数最多相差 {gap} 个。"})
+    return out
+
+
 def results_json(score_dirs: list[Path]) -> dict:
     """Primary test sets of docs/PROTOCOL_V2.md: held-out NLM and Colombia, and NM-AIST for every fold."""
     found = {}  # arm -> {fold run: report}
@@ -213,6 +244,8 @@ def main(argv=None) -> None:
     ap.add_argument("--val-pred", type=Path, required=True, help="the app model's validation predictions folder")
     ap.add_argument("--ort", type=Path, required=True, help="onnxruntime-web dist folder")
     ap.add_argument("--samples", type=int, default=3, help="sample fields per smear status")
+    ap.add_argument("--scale-logs", type=Path, nargs="*", default=[], help="SCALE_LOG.json of every fold, for the checks")
+    ap.add_argument("--app-calibration", type=Path, default=None, help="output of tests/js/browser_calibration.mjs")
     ap.add_argument("--sample-calibration", type=Path, default=None,
                     help="SCALE_LOG.json of the app model (kaggle/scale_fold.py): the NM-AIST factor for the sample slides")
     ap.add_argument("--out", type=Path, required=True)
@@ -241,7 +274,9 @@ def main(argv=None) -> None:
         if not all(abs(x - y) < 0.5 for x, y in zip(ref["range_px"], mine["range_px"])) or ref["wbc_threshold"] != m["thresholds"]["wbc"]:
             raise SystemExit(f"{a.sample_calibration} belongs to another model: {ref['range_px']} vs {mine['range_px']}")
     (scan / "model" / "model.json").write_text(json.dumps(m, indent=1))
-    (out / "results.json").write_text(json.dumps(results_json(a.scores), indent=1, ensure_ascii=False), encoding="utf-8")
+    res = results_json(a.scores)
+    res["checks"] = checks_json(a.onnx.with_suffix(".json"), a.scale_logs, a.app_calibration)
+    (out / "results.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
     icons(scan)
     digest = hashlib.sha256()
     for p in sorted(out.rglob("*")):

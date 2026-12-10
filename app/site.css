@@ -42,3 +42,6 @@ tr.us td { font-weight: 700; }
 .muted { color: var(--muted); } .small { font-size: .85rem; } .warn { color: var(--red); font-weight: 600; }
 footer.wrap { padding-top: 2rem; }
 @media (max-width: 640px) { .hide-s { display: none; } }
+#evidence h3 { margin-top: 1.6rem; }
+.checks { margin: .4rem 0 0; padding-left: 1.2rem; }
+.checks li { margin: .35rem 0; }

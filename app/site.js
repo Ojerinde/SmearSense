@@ -35,6 +35,7 @@
     }
     box.innerHTML = `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
     document.getElementById("resultsNote").textContent = zh ? data.note_zh : data.note;
+    document.getElementById("checks").innerHTML = (data.checks || []).map((c) => `<li>${zh ? c.zh : c.en}</li>`).join("");
   }
   fetch("results.json").then((r) => (r.ok ? r.json() : null)).then((d) => { data = d; draw(); }).catch(() => {});
   set(lang);
