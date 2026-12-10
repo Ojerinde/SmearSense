@@ -87,3 +87,14 @@ def test_v1_config_is_unchanged(tmp_path):
     assert v1["DEIM"] == {"backbone": "HGNetv2"} and "HGNetv2MixStyle" not in v1
     with pytest.raises(ValueError):
         make_config(Path(DEIM), "nlm_bangladesh", [str(tmp_path)], str(tmp_path), recipe="v3")
+
+
+def test_v2_backbone_settings_equal_v1_as_fine_tuned(tmp_path):
+    """v1's backbone section is fine-tuned with pretrained off (DEIM train.py); v2 must match it apart from the class."""
+    from smearsense.train_config import make_config
+    v1 = make_config(Path(DEIM), "nlm_bangladesh", [str(tmp_path)], str(tmp_path))
+    v2 = make_config(Path(DEIM), "nlm_bangladesh", [str(tmp_path)], str(tmp_path), recipe="v2")
+    import yaml
+    base = yaml.safe_load(open(Path(DEIM) / "configs" / "base" / "dfine_hgnetv2.yml"))["HGNetv2"]
+    v1_effective = {**base, **v1["HGNetv2"], "pretrained": False}  # what train.py sets when tuning
+    assert v2["HGNetv2MixStyle"] == v1_effective

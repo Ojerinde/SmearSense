@@ -548,5 +548,173 @@
 "log_tail": -2.5776072678208664,
 "z": -0.4181250057331245,
 "call": false
+},
+{
+"rule": "v1",
+"n": 0,
+"fields": 1,
+"cutoff": 5.0,
+"z": -2.3978952727983707,
+"call": false
+},
+{
+"rule": "v1",
+"n": 2,
+"fields": 1,
+"cutoff": 5.0,
+"z": -0.7884573603642702,
+"call": false
+},
+{
+"rule": "v1",
+"n": 8,
+"fields": 1,
+"cutoff": 5.0,
+"z": 0.4353180712578455,
+"call": true
+},
+{
+"rule": "v1",
+"n": 17,
+"fields": 10,
+"cutoff": 5.0,
+"z": -1.059772455351846,
+"call": false
+},
+{
+"rule": "v1",
+"n": 16,
+"fields": 10,
+"cutoff": 5.0,
+"z": -1.1186129553747792,
+"call": false
+},
+{
+"rule": "v1",
+"n": 80,
+"fields": 10,
+"cutoff": 5.0,
+"z": 0.4662838481432036,
+"call": true
+},
+{
+"rule": "v1",
+"n": 0,
+"fields": 100,
+"cutoff": 5.0,
+"z": -6.90875477931522,
+"call": false
+},
+{
+"rule": "v1",
+"n": 0,
+"fields": 1,
+"cutoff": 1.7,
+"z": -1.4816045409242156,
+"call": false
+},
+{
+"rule": "v1",
+"n": 2,
+"fields": 1,
+"cutoff": 1.7,
+"z": 0.1278333715098848,
+"call": true
+},
+{
+"rule": "v1",
+"n": 8,
+"fields": 1,
+"cutoff": 1.7,
+"z": 1.3516088031320006,
+"call": true
+},
+{
+"rule": "v1",
+"n": 17,
+"fields": 10,
+"cutoff": 1.7,
+"z": 0.0,
+"call": true
+},
+{
+"rule": "v1",
+"n": 16,
+"fields": 10,
+"cutoff": 1.7,
+"z": -0.058840500022933465,
+"call": false
+},
+{
+"rule": "v1",
+"n": 80,
+"fields": 10,
+"cutoff": 1.7,
+"z": 1.5260563034950492,
+"call": true
+},
+{
+"rule": "v1",
+"n": 0,
+"fields": 100,
+"cutoff": 1.7,
+"z": -5.831882477283517,
+"call": false
+},
+{
+"rule": "v1",
+"n": 0,
+"fields": 1,
+"cutoff": 7.64,
+"z": -2.7899373605743945,
+"call": false
+},
+{
+"rule": "v1",
+"n": 2,
+"fields": 1,
+"cutoff": 7.64,
+"z": -1.180499448140294,
+"call": false
+},
+{
+"rule": "v1",
+"n": 8,
+"fields": 1,
+"cutoff": 7.64,
+"z": 0.04327598348182187,
+"call": true
+},
+{
+"rule": "v1",
+"n": 17,
+"fields": 10,
+"cutoff": 7.64,
+"z": -1.48030499558213,
+"call": false
+},
+{
+"rule": "v1",
+"n": 16,
+"fields": 10,
+"cutoff": 7.64,
+"z": -1.5391454956050632,
+"call": false
+},
+{
+"rule": "v1",
+"n": 80,
+"fields": 10,
+"cutoff": 7.64,
+"z": 0.04575130791291949,
+"call": true
+},
+{
+"rule": "v1",
+"n": 0,
+"fields": 100,
+"cutoff": 7.64,
+"z": -7.332369205929062,
+"call": false
 }
 ]

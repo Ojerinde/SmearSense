@@ -1,7 +1,7 @@
 """Assemble the SmearSense website and phone app into one static folder.
 
     python tools/build_app.py --onnx build/app_model/smearsense.onnx \
-        --constants build/scores/fold-x.v2.json --version <label> --recipe v2 \
+        --constants build/scores/fold-x.json --version <label> --recipe v2 \
         --trained-on colombia_ins lacuna_ghana nlm_bangladesh shaka_tanzania \
         --ort build/ortweb/package/dist --out build/site
 
@@ -10,7 +10,7 @@ The folder can be served by any static host. Inside it:
 * ``index.html``: the project page; its evidence table is ``results.json``, written here
   from the score files, so no number on the page is typed by hand;
 * ``scan/``: the offline phone app, with ``model/`` (the ONNX file and ``model.json``,
-  the validation constants of that model under rule v2), ``vendor/`` (ONNX Runtime Web)
+  the validation constants of that model under the slide rule in use), ``vendor/`` (ONNX Runtime Web)
   and ``samples/`` (fields from NM-AIST, a source no model trains on).
 
 Every constant in ``model.json`` is copied from the score file of the model's own
@@ -67,12 +67,13 @@ def wbc_scale(val_pred: Path, t_wbc: float) -> dict:
 
 def model_json(onnx: Path, constants: Path, version: str, recipe: str, trained_on: list[str], samples: list[dict],
                val_pred: Path) -> dict:
+    """The app model's constants, copied from its score file under the slide rule in use (v1)."""
     rep = json.loads(constants.read_text())
     th = rep["thresholds_from_validation"]
-    if th.get("rule") != "v2":
-        raise SystemExit(f"{constants} was not scored under rule v2")
-    return {"version": version, "recipe": recipe, "onnx": onnx.name, "onnx_sha256": sha256(onnx),
-            "thresholds": {"parasite": th["parasite"], "wbc": th["wbc"]}, "blank": th["blank"],
+    if th.get("rule", "v1") != "v1" or th.get("slide_cutoff") is None:
+        raise SystemExit(f"{constants} is not a rule v1 score file with a slide cut-off")
+    return {"version": version, "recipe": recipe, "rule": "v1", "onnx": onnx.name, "onnx_sha256": sha256(onnx),
+            "thresholds": {"parasite": th["parasite"], "wbc": th["wbc"]}, "slide_cutoff": th["slide_cutoff"],
             "temperature": th["temperature"], "refer_below_confidence": th["refer_below_confidence"],
             "alpha": th["alpha"], "trained_on": trained_on, "constants_from": constants.name, "samples": samples,
             "wbc_scale": wbc_scale(val_pred, th["wbc"])}
@@ -172,7 +173,7 @@ def icons(dest: Path) -> None:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--onnx", type=Path, required=True)
-    ap.add_argument("--constants", type=Path, required=True, help="score file of the app model, rule v2")
+    ap.add_argument("--constants", type=Path, required=True, help="score file of the app model, rule v1")
     ap.add_argument("--version", required=True)
     ap.add_argument("--recipe", required=True)
     ap.add_argument("--trained-on", nargs="+", required=True)

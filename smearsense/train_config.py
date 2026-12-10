@@ -132,7 +132,9 @@ def make_config(deim_root: Path, held_out: str, roots: list[str], output_dir: st
         with open(deim_root / "configs" / "base" / "dfine_hgnetv2.yml", encoding="utf-8") as f:
             base = yaml.safe_load(f)["HGNetv2"]
         cfg["DEIM"] = {"backbone": "HGNetv2MixStyle"}
-        cfg["HGNetv2MixStyle"] = {**base, **backbone}
+        # DEIM's train.py turns off ImageNet loading when fine-tuning, but only in a section named
+        # HGNetv2; the backbone comes from the COCO checkpoint, so it is turned off here as v1 has it.
+        cfg["HGNetv2MixStyle"] = {**base, **backbone, "pretrained": False}
     return cfg
 
 

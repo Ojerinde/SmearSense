@@ -11,7 +11,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 
 const [site, pptrDir, exe, nArg] = process.argv.slice(2);
-const require = createRequire(path.join(pptrDir, "x.js"));
+const require = createRequire(path.join(path.resolve(pptrDir), "x.js"));
 const puppeteer = require("puppeteer-core");
 const N = Number(nArg || 2);
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm",
@@ -34,14 +34,29 @@ const server = http.createServer(async (req, res) => {
 await new Promise((r) => server.listen(0, r));
 const url = `http://127.0.0.1:${server.address().port}/scan/`;
 
-const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ["--no-sandbox"] });
+import os from "node:os";
+import { mkdtemp } from "node:fs/promises";
+import { spawn } from "node:child_process";
+// Edge is started with its own fresh profile and a debugging port, then driven over it
+// (launching through a pipe exits at once on this Windows Edge build).
+const profile = await mkdtemp(path.join(os.tmpdir(), "smearsense-edge-"));
+const port = 9300 + Math.floor(Math.random() * 500);
+const edge = spawn(exe, [`--headless=new`, `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`,
+  "--no-first-run", "--no-default-browser-check", "--enable-unsafe-webgpu", "about:blank"], { stdio: "ignore" });
+let browser;
+for (let i = 0; i < 60 && !browser; i++) {
+  try { browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${port}`, protocolTimeout: 1800000 }); }
+  catch { await new Promise((r) => setTimeout(r, 500)); }
+}
+if (!browser) throw new Error("could not connect to the browser");
 const page = await browser.newPage();
 const logs = [];
 page.on("console", (m) => logs.push(`${m.type()}: ${m.text()}`));
 page.on("pageerror", (e) => logs.push(`pageerror: ${e.message}`));
 await page.goto(url, { waitUntil: "load" });
 await page.waitForFunction(() => !document.getElementById("slide").classList.contains("hidden"), { timeout: 600000 });
-const info = await page.evaluate(() => ({ isolated: window.crossOriginIsolated, threads: window.ort.env.wasm.numThreads }));
+const info = await page.evaluate(() => ({ isolated: window.crossOriginIsolated, threads: window.ort.env.wasm.numThreads,
+  backend: document.getElementById("aboutBtn") && window.__backend }));
 const times = [];
 for (let i = 0; i < N; i++) {
   const t0 = Date.now();
@@ -58,5 +73,6 @@ const result = await page.evaluate(() => ({
 }));
 await page.screenshot({ path: path.join(site, "..", "app_screenshot.png"), fullPage: true });
 await browser.close();
+edge.kill();
 server.close();
 console.log(JSON.stringify({ url, ...info, seconds_per_field: times, ...result, errors: logs.filter((l) => /error/i.test(l)) }, null, 1));

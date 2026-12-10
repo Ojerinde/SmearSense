@@ -58,18 +58,24 @@ export class Detector {
     const bytes = new Uint8Array(got);
     let o = 0;
     for (const c of chunks) { bytes.set(c, o); o += c.length; }
-    const providers = [];
-    if ("gpu" in navigator) providers.push("webgpu");
-    providers.push("wasm");
+    // WebGPU when the phone offers an adapter; otherwise WebAssembly in ONNX Runtime's worker
+    // (proxy), so the page stays responsive while a field is read. The choice is made before the
+    // runtime initialises, because its settings cannot change afterwards.
+    let gpu = false;
+    try { gpu = !!(navigator.gpu && (await navigator.gpu.requestAdapter())); } catch { gpu = false; }
     let session, backend;
-    for (const p of providers) {
+    if (gpu) {
       try {
-        session = await ort.InferenceSession.create(bytes, { executionProviders: [p], graphOptimizationLevel: "all" });
-        backend = p;
-        break;
+        session = await ort.InferenceSession.create(bytes, { executionProviders: ["webgpu"], graphOptimizationLevel: "all" });
+        backend = "webgpu";
       } catch (e) {
-        console.warn(`backend ${p} unavailable:`, e);
+        console.warn("WebGPU unavailable:", e);
       }
+    }
+    if (!session) {
+      if (!gpu) ort.env.wasm.proxy = true;
+      session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+      backend = ort.env.wasm.proxy ? "wasm (worker)" : "wasm";
     }
     if (!session) throw new Error("no ONNX Runtime backend could load the model");
     return new Detector(ort, session, backend);

@@ -18,13 +18,13 @@ const T = {
     wbcGoal: "White cells counted (WHO counts against 200)", fieldGoal: "Fields examined (WHO: 100 before a negative)",
     export: "Save report", newSlide: "New slide", reading: "Reading the field…", aboutTitle: "How SmearSense decides",
     close: "Close", infected: "Malaria parasites detected", refer: "Uncertain: refer to a microscopist",
-    negativeSoFar: "No parasites above the blank limit so far", negative: "Negative after 100 fields",
-    tInfected: (d) => `Parasites exceed what a parasite-free slide of this size would show. Estimated density ${d} parasites/µL.`,
+    negativeSoFar: "Below the cut-off so far", negative: "Negative after 100 fields",
+    tInfected: (d) => `More parasites than the validated cut-off for this many fields. Estimated density ${d} parasites/µL.`,
     tDensityProvisional: "Density becomes final once 200 white cells are counted.",
     tRefer: "The evidence is too close to the limit for the app to be confident. A microscopist should read this slide.",
     tNegSoFar: (n) => `Keep photographing fields: WHO requires at least 100 fields before a thick film is called negative (${n} so far).`,
-    tNegative: "No parasites above the blank limit in 100 fields.",
-    why: (n, w, e, c) => `${n} parasites against ${w} white cells; a parasite-free slide would show about ${e} false detections. Confidence ${c}%.`,
+    tNegative: "Below the cut-off over 100 fields.",
+    why: (n, f, c, k) => `${n} parasites in ${f} fields; the cut-off for ${f} fields is ${c}. Confidence ${k}%.`,
     tile: (i) => `Reading the field… ${i}%`, failed: "This photo could not be read.",
     sampleNote: "Sample fields come from public datasets the app was never trained on.",
     remove: "Remove", field: "Field",
@@ -40,13 +40,13 @@ const T = {
     wbcGoal: "已计数白细胞（WHO 以 200 个白细胞为计数基准）", fieldGoal: "已检视野（WHO：判阴性前需 100 个视野）",
     export: "保存报告", newSlide: "新玻片", reading: "正在分析视野…", aboutTitle: "SmearSense 如何判断",
     close: "关闭", infected: "检出疟原虫", refer: "不确定：请转交镜检人员",
-    negativeSoFar: "目前未超过空白限", negative: "100 个视野后判为阴性",
-    tInfected: (d) => `检出数量超过同等大小无原虫玻片的预期。估计密度 ${d} 原虫/µL。`,
+    negativeSoFar: "目前低于阈值", negative: "100 个视野后判为阴性",
+    tInfected: (d) => `原虫数超过该视野数对应的验证阈值。估计密度 ${d} 原虫/µL。`,
     tDensityProvisional: "计满 200 个白细胞后，密度结果才为最终结果。",
     tRefer: "证据接近判定界限，软件无法确定。请由镜检人员阅片。",
     tNegSoFar: (n) => `请继续拍摄：WHO 要求至少检查 100 个视野才能判定厚血膜为阴性（目前 ${n} 个）。`,
-    tNegative: "100 个视野内未见超过空白限的疟原虫。",
-    why: (n, w, e, c) => `${n} 个原虫对应 ${w} 个白细胞；无原虫玻片约会出现 ${e} 个假检出。置信度 ${c}%。`,
+    tNegative: "100 个视野内均低于阈值。",
+    why: (n, f, c, k) => `${f} 个视野中 ${n} 个原虫；${f} 个视野的阈值为 ${c}。置信度 ${k}%。`,
     tile: (i) => `正在分析视野… ${i}%`, failed: "无法读取这张照片。",
     sampleNote: "示例视野来自模型从未训练过的公开数据集。",
     remove: "删除", field: "视野",
@@ -98,7 +98,7 @@ function render() {
     $("why").textContent = "";
     $("density").textContent = "–";
   } else {
-    const d = decide(par, wbc, model);
+    const d = decide(par, wbc, slide.fields.length, model);
     const dens = d.density_per_ul == null ? "–" : Math.round(d.density_per_ul).toLocaleString();
     $("density").textContent = d.infected ? dens : "–";
     if (d.refer) {
@@ -118,7 +118,7 @@ function render() {
       chip.textContent = tr("negative");
       $("verdictText").textContent = tr("tNegative");
     }
-    $("why").textContent = tr("why", par, wbc, d.blank_expected.toFixed(1), Math.round(100 * d.confidence));
+    $("why").textContent = tr("why", par, n, d.cutoff_count.toFixed(1), Math.round(100 * d.confidence));
   }
   const list = $("fieldsList");
   list.replaceChildren(...slide.fields.map((f, i) => {
@@ -220,13 +220,13 @@ async function sample() {
 
 function exportReport() {
   const { par, wbc } = totals();
-  const d = slide.fields.length ? decide(par, wbc, model) : null;
+  const d = slide.fields.length ? decide(par, wbc, slide.fields.length, model) : null;
   const report = {
     app: "SmearSense scan", model: { version: model.version, onnx_sha256: model.onnx_sha256, recipe: model.recipe },
     slide: slide.id || null, created: new Date().toISOString(), backend: detector.backend,
     fields: slide.fields.map(({ thumb, ...f }) => f), totals: { parasites: par, white_cells: wbc },
     decision: d, who_negative_fields: WHO_NEGATIVE_FIELDS, constants: {
-      thresholds: model.thresholds, blank: model.blank, temperature: model.temperature,
+      rule: model.rule, thresholds: model.thresholds, slide_cutoff: model.slide_cutoff, temperature: model.temperature,
       refer_below_confidence: model.refer_below_confidence },
     notice: "Research prototype. Not a medical device. Not for diagnosis.",
   };
@@ -242,24 +242,25 @@ function aboutHtml() {
   const en = `
     <p>The phone finds parasites and white blood cells in each photographed field with a detector trained on
     public thick-film datasets from ${m.trained_on.length} countries. Counts add up across the fields of the slide.</p>
-    <p><b>Infected</b> is called when the parasites found exceed what a parasite-free slide with the same number of
-    white cells would show. That expectation, ${(m.blank.rate_per_wbc * 200).toFixed(2)} false detections per 200 white
-    cells, was measured on parasite-free fields; the slide is called infected when its count would occur by chance
-    less than 5% of the time (the limit-of-blank rule of CLSI EP17-A2).</p>
+    <p><b>Scale.</b> Each field is checked against the white blood cell sizes the model was validated on
+    (${Math.round(m.wbc_scale.range_px[0])} to ${Math.round(m.wbc_scale.range_px[1])} px) and resized when it lies outside them,
+    because a different microscope or phone zoom changes the size of everything in the picture.</p>
+    <p><b>Infected</b> is called when the slide holds at least ${m.slide_cutoff.toFixed(2)} predicted parasites per field,
+    the cut-off chosen on the validation slides.</p>
     <p><b>Refer</b> is shown when the call is not confident enough, set so that at most 10% of infected slides are
     missed without referral on the validation sites (conformal risk control).</p>
     <p><b>Negative</b> is only called after 100 fields, as WHO requires for thick films. Density is parasites per
     white cell times 8,000 per µL (WHO MM-SOP-09).</p>
-    <p class="muted small">Model ${escapeHtml(m.version)} · recipe ${escapeHtml(m.recipe)} · ONNX SHA-256
+    <p class="muted small">Model ${escapeHtml(m.version)} · ONNX SHA-256
     ${escapeHtml(m.onnx_sha256.slice(0, 16))}… · running on ${escapeHtml(detector.backend)}.</p>
     <p class="warn">Research prototype, not a medical device. It must not be used to diagnose or treat anyone.</p>`;
   const zh = `
     <p>手机在每个拍摄视野中检测疟原虫和白细胞，检测模型由来自 ${m.trained_on.length} 个国家的公开厚血膜数据训练。整张玻片的计数逐视野累加。</p>
-    <p><b>阳性</b>：检出的原虫数超过同等白细胞数的无原虫玻片所应出现的数量。该预期（每 200 个白细胞约
-    ${(m.blank.rate_per_wbc * 200).toFixed(2)} 个假检出）在无原虫视野上测得；当该计数偶然出现的概率低于 5% 时判为阳性（CLSI EP17-A2 空白限规则）。</p>
+    <p><b>尺度</b>：每个视野都与模型验证时的白细胞大小（${Math.round(m.wbc_scale.range_px[0])}–${Math.round(m.wbc_scale.range_px[1])} 像素）比较，超出范围时自动缩放，因为不同显微镜或手机变焦会改变图中所有物体的大小。</p>
+    <p><b>阳性</b>：玻片每视野预测原虫数达到 ${m.slide_cutoff.toFixed(2)}（在验证玻片上选定的阈值）。</p>
     <p><b>转诊</b>：当判断置信度不足时提示转交镜检人员，阈值保证在验证站点上未转诊而漏检的阳性玻片不超过 10%（保形风险控制）。</p>
     <p><b>阴性</b>：按 WHO 对厚血膜的要求，检满 100 个视野后才判阴性。密度 = 每个白细胞对应的原虫数 × 8000/µL（WHO MM-SOP-09）。</p>
-    <p class="muted small">模型 ${escapeHtml(m.version)} · ${escapeHtml(m.recipe)} · ONNX SHA-256 ${escapeHtml(m.onnx_sha256.slice(0, 16))}… · 运行于 ${escapeHtml(detector.backend)}</p>
+    <p class="muted small">模型 ${escapeHtml(m.version)} · ONNX SHA-256 ${escapeHtml(m.onnx_sha256.slice(0, 16))}… · 运行于 ${escapeHtml(detector.backend)}</p>
     <p class="warn">研究原型，非医疗器械，不得用于诊断或治疗。</p>`;
   return (lang === "zh" ? zh : en) + `<p class="muted small">${tr("sampleNote")}</p>`;
 }
@@ -282,6 +283,7 @@ async function main() {
   ort.env.wasm.wasmPaths = new URL("vendor/", location.href).href;
   ort.env.wasm.numThreads = window.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
   detector = await Detector.load(ort, `model/${model.onnx}`, (p) => { $("loadBar").style.width = `${Math.round(100 * p)}%`; });
+  window.__backend = detector.backend;
   $("loading").classList.add("hidden");
   $("slide").classList.remove("hidden");
   $("slideId").value = slide.id;

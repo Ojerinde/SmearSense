@@ -1,6 +1,11 @@
-// SmearSense slide decision, rule v2 (docs/PROTOCOL_V2.md); mirrors smearsense/score.py.
+// SmearSense slide decision; mirrors smearsense/score.py.
 //
-// A slide is the fields photographed so far. With n predicted parasites and W predicted
+// Rule v1 (the rule in use; docs/PROTOCOL_V2.md section 7): the slide is called infected
+// when its predicted parasites per field reach the cut-off c chosen on validation
+// (Youden's J). The slide logit is z = ln((n + 0.5) / (c f + 0.5)) for n parasites over f
+// fields, zero exactly at the cut-off.
+//
+// Rule v2 (kept for comparison; it did not meet its criterion): with n predicted parasites and W predicted
 // white blood cells, a blank slide of the same size would show N false parasites, N
 // negative binomial with mean lam * W and variance phi * lam * W (Poisson when phi = 1),
 // lam and phi fitted on blank validation fields. The slide is called infected when
@@ -68,18 +73,23 @@ export function slideLogit(nPar, nWbc, blank) {
   return Math.log(BLANK_LEVEL) - logTail(nPar, nWbc, blank);
 }
 
+export function slideLogitV1(nPar, nFields, cutoff) {
+  return Math.log((nPar + 0.5) / (cutoff * nFields + 0.5));
+}
+
 // The decision for a slide, from its running counts and the model's validation constants.
-export function decide(nPar, nWbc, model) {
-  const z = slideLogit(nPar, nWbc, model.blank);
+export function decide(nPar, nWbc, nFields, model) {
+  const v1 = model.rule === "v1";
+  const z = v1 ? slideLogitV1(nPar, nFields, model.slide_cutoff) : slideLogit(nPar, nWbc, model.blank);
   const zt = Math.max(-700, Math.min(700, z / model.temperature));
   const p = 1 / (1 + Math.exp(-zt));
   const confidence = Math.max(p, 1 - p);
-  const infected = z > 0;
+  const infected = v1 ? z >= 0 : z > 0;
   const refer = confidence < model.refer_below_confidence;
   return {
     infected, refer, probability: p, confidence, z,
     density_per_ul: nWbc > 0 ? (nPar / nWbc) * WBC_PER_UL : null,
-    blank_expected: model.blank.rate_per_wbc * Math.max(1, nWbc),
+    cutoff_count: v1 ? model.slide_cutoff * nFields : null,
     wbc_progress: Math.min(1, nWbc / WHO_WBC_COUNT),
   };
 }
