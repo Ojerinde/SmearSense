@@ -1,0 +1,44 @@
+[
+ {
+  "file": "1_thick.jpg",
+  "type": "thick",
+  "source_file": "Thick_Uninfected/Image1420.jpg",
+  "source_sha256": "e729893430877fad195bd47e248d1d4c9dfecc0bc881c67ac74e8b9c73bab6eb"
+ },
+ {
+  "file": "2_thick.jpg",
+  "type": "thick",
+  "source_file": "Thick_Infected/Image886.jpg",
+  "source_sha256": "3acade64f55f799abd97c9dc175c7b330edb404e7d95d8975a456338e2435c65"
+ },
+ {
+  "file": "3_thick.jpg",
+  "type": "thick",
+  "source_file": "Thick_Uninfected/Image1274.jpg",
+  "source_sha256": "8721d961b552b8570adfd898c6205f03b52367744b032fd7772b68540e377621"
+ },
+ {
+  "file": "4_thin.jpg",
+  "type": "thin",
+  "source_file": "Thin_Uninfected/Image3435.jpg",
+  "source_sha256": "46a7c6a50e8ad500bd74fead9c8fec1fca34f0843871f779452aa05fe9813d37"
+ },
+ {
+  "file": "5_thin.jpg",
+  "type": "thin",
+  "source_file": "Thin_Infected/Image2376.jpg",
+  "source_sha256": "1e421109efa2f81652c21b9dec8a159451d31fe20b3dc420e3420622325fda52"
+ },
+ {
+  "file": "6_thin.jpg",
+  "type": "thin",
+  "source_file": "Thin_Infected/Image2577.jpg",
+  "source_sha256": "a32b661fe49ef094ca6add58e0d082db58d2ed1f39c76e2d8b88522a8ceffa17"
+ },
+ {
+  "file": "7_unclear.jpg",
+  "type": "unclear",
+  "source_file": "Thin_Infected/Image2274.jpg",
+  "source_sha256": "7d22b73c00df8c9a233b72eb587cf3c1366317d8710338141ecff552fef78647"
+ }
+]

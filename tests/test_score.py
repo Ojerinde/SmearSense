@@ -1,0 +1,109 @@
+"""Scoring logic on synthetic slides with known answers."""
+import numpy as np
+
+from smearsense import score as SC
+
+
+def _coco():
+    # Slide A (positive): two fields, 4 parasites, 4 white blood cells. Slide B (negative): one field, 3 WBC.
+    images = [{"id": 1, "group_id": "A", "width": 500, "height": 500, "file_name": "a1"},
+              {"id": 2, "group_id": "A", "width": 500, "height": 500, "file_name": "a2"},
+              {"id": 3, "group_id": "B", "width": 500, "height": 500, "file_name": "b1"}]
+    anns, n = [], 0
+    def add(img, x, y, s, cat, ignore=0):
+        nonlocal n
+        n += 1
+        anns.append({"id": n, "image_id": img, "category_id": cat, "bbox": [x, y, s, s], "area": s * s, "ignore": ignore})
+    for x in (10, 100, 200):
+        add(1, x, 10, 40, 1)
+    add(2, 300, 300, 40, 1)
+    add(2, 400, 400, 40, 1, ignore=1)
+    for x in (10, 100):
+        add(1, x, 300, 90, 2)
+        add(2, x, 300, 90, 2)
+    for x in (10, 100, 200):
+        add(3, x, 300, 90, 2)
+    return {"images": images, "annotations": anns}
+
+
+def _perfect(coco, drop=0, extra=0):
+    preds = {im["id"]: {"boxes": [], "scores": [], "labels": []} for im in coco["images"]}
+    k = 0
+    for a in coco["annotations"]:
+        k += 1
+        if a["category_id"] == 1 and k <= drop:
+            continue
+        x, y, w, h = a["bbox"]
+        p = preds[a["image_id"]]
+        p["boxes"].append([x + 3, y - 2, x + w + 3, y + h - 2])  # small offset, centre still inside radius
+        p["scores"].append(0.9)
+        p["labels"].append(SC.LABEL[a["category_id"]])
+    for _ in range(extra):  # confident false positives on the negative slide
+        preds[3]["boxes"].append([450, 20, 480, 50]); preds[3]["scores"].append(0.8); preds[3]["labels"].append(0)
+    return {i: {k: np.asarray(v, float if k != "labels" else int).reshape((-1, 4) if k == "boxes" else (-1,))
+                for k, v in p.items()} for i, p in preds.items()}
+
+
+def test_perfect_detector_scores_perfectly():
+    coco = _coco()
+    gt, preds = SC.ground_truth(coco), _perfect(coco)
+    rows = SC.image_table(coco["images"], preds, gt)
+    t = SC.best_threshold(rows, 0)
+    tp, fp, fn = SC.object_counts(rows, 0, t).sum(0)
+    assert (tp, fp, fn) == (4, 0, 0)  # the ignored parasite is neither found nor missed
+    groups = SC.group_table(rows, t, SC.best_threshold(rows, 1), True)
+    assert groups["A"]["positive"] and not groups["B"]["positive"]
+    assert SC.youden_cutoff(groups) is not None
+    rep = SC.score_source("nlm_bangladesh", coco, preds, {"parasite": t, "wbc": 0.5, "slide_cutoff": SC.youden_cutoff(groups)}, True)
+    assert rep["sensitivity"]["value"] == 1 and rep["specificity"]["value"] == 1
+    assert rep["density_within_25pct"]["value"] == 1
+    assert rep["parasite_objects"]["f1"]["value"] == 1
+
+
+def test_misses_and_false_positives_are_counted():
+    coco = _coco()
+    rows = SC.image_table(coco["images"], _perfect(coco, drop=2, extra=3), SC.ground_truth(coco))
+    tp, fp, fn = SC.object_counts(rows, 0, 0.5).sum(0)
+    assert (tp, fp, fn) == (2, 3, 2)
+
+
+def test_auc_and_bootstrap():
+    assert SC.auc(np.array([3.0, 2.0]), np.array([1.0, 2.0])) == 0.875
+    est, lo, hi = SC.bootstrap(list("abcdefghij"), lambda ks: float(np.mean([k < "f" for k in ks])), b=500)
+    assert est == 0.5 and lo < 0.5 < hi
+
+
+def test_slide_logit_is_zero_at_the_cutoff_and_monotone():
+    assert SC.slide_logit(10, 5, 2.0) == 0.0
+    assert SC.slide_logit(11, 5, 2.0) > 0 > SC.slide_logit(9, 5, 2.0)
+    assert np.isfinite(SC.slide_logit(0, 5, 0.0))
+
+
+def test_temperature_recovers_a_known_scale():
+    rng = np.random.default_rng(0)
+    z = rng.normal(0, 3, 20000)
+    y = rng.random(len(z)) < 1 / (1 + np.exp(-z / 2.0))  # true temperature 2
+    assert abs(SC.fit_temperature(z, y) - 2.0) < 0.1
+
+
+def test_ece_is_zero_for_calibrated_and_large_for_overconfident():
+    rng = np.random.default_rng(1)
+    p = rng.random(50000)
+    y = rng.random(len(p)) < p
+    assert SC.ece(p, y) < 0.01
+    assert SC.ece(np.where(p >= 0.5, 0.999, 0.001), y) > 0.2
+
+
+def test_crc_threshold_meets_the_corrected_bound():
+    rng = np.random.default_rng(2)
+    conf = rng.uniform(0.5, 1, 200)
+    missed = rng.random(200) < 1.6 * (1 - conf)  # low confidence calls are wrong more often
+    lam = SC.crc_threshold(conf, missed, alpha=0.1)
+    risk = (missed & (conf >= lam)).mean()
+    assert (200 * risk + 1) / 201 <= 0.1
+    # the next lower candidate threshold breaks the bound, so lam refers no more slides than needed
+    lower = conf[conf < lam].max() if (conf < lam).any() else None
+    if lower is not None:
+        r2 = (missed & (conf >= lower)).mean()
+        assert (200 * r2 + 1) / 201 > 0.1
+    assert SC.crc_threshold(conf[:5], missed[:5], alpha=0.1) == float("inf")  # 5 slides cannot certify 10%
