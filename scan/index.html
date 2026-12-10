@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>SmearSense</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../"><img src="icon.svg" alt="" width="24" height="24">SmearSense</a>
+    <button id="lang" class="plain">中文</button>
+    <button id="aboutBtn" class="plain" data-i18n="about">About</button>
+  </header>
+
+  <main>
+    <section id="loading">
+      <h2 data-i18n="loading">Loading the model</h2>
+      <div class="meter"><div id="loadBar"></div></div>
+      <p class="muted small" id="loadNote" data-i18n="loadNote">About 40 MB, once. Then it works offline.</p>
+    </section>
+
+    <section id="slide" class="hidden">
+      <label class="field">
+        <span data-i18n="slideId">Slide or patient code</span>
+        <input id="slideId" autocomplete="off" placeholder="OPD-0412">
+      </label>
+      <label class="button primary" for="photo" data-i18n="addField">Photograph a field</label>
+      <input id="photo" type="file" accept="image/*" capture="environment" multiple hidden>
+      <p class="small muted samples">
+        <span data-i18n="trySample">Try a sample:</span>
+        <button id="sampleInf" class="link" data-i18n="infectedSample">infected</button> ·
+        <button id="sampleUninf" class="link" data-i18n="uninfectedSample">uninfected</button>
+      </p>
+
+      <div class="panel">
+        <span class="chip" id="chip" data-state="empty" data-i18n="noFields">No fields yet</span>
+        <p id="verdictText" class="small"></p>
+        <div class="stats">
+          <div><b id="nFields">0</b><span data-i18n="fields">fields</span></div>
+          <div><b id="nPar">0</b><span data-i18n="parasites">parasites</span></div>
+          <div><b id="nWbc">0</b><span data-i18n="wbcs">white cells</span></div>
+          <div><b id="density">–</b><span data-i18n="density">parasites/µL</span></div>
+        </div>
+        <div class="meters">
+          <span class="small muted" data-i18n="wbcGoal">White cells, of 200</span><div class="meter"><div id="wbcBar"></div></div>
+          <span class="small muted" data-i18n="fieldGoal">Fields, of 100</span><div class="meter"><div id="fieldBar"></div></div>
+        </div>
+        <p class="small muted" id="why"></p>
+        <p class="small muted"><span id="calib"></span> <button id="recalBtn" class="link" data-i18n="recalibrate">Recalibrate</button></p>
+        <div class="row">
+          <button id="exportBtn" class="button" data-i18n="export">Save report</button>
+          <button id="newBtn" class="button" data-i18n="newSlide">New slide</button>
+        </div>
+      </div>
+
+      <div id="busy" class="hidden">
+        <p id="busyText" class="small"></p>
+        <div class="meter"><div id="tileBar"></div></div>
+      </div>
+      <p id="notice" class="small warn hidden" role="alert"></p>
+
+      <div id="fieldsList"></div>
+    </section>
+
+    <dialog id="about">
+      <h2 data-i18n="aboutTitle">How SmearSense decides</h2>
+      <div id="aboutBody"></div>
+      <form method="dialog"><button class="button" data-i18n="close">Close</button></form>
+    </dialog>
+  </main>
+
+  <script src="vendor/ort.all.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

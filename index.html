@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>SmearSense: malaria microscopy on the phone</title>
+  <meta name="description" content="SmearSense reads Giemsa thick blood films through the microscope a clinic already owns, offline on a phone.">
+  <link rel="icon" href="scan/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <nav>
+    <a class="brand" href="#"><img src="scan/icon.svg" alt="" width="26" height="26">SmearSense</a>
+    <a href="#evidence" class="wide"><span lang="en">Evidence</span><span lang="zh">证据</span></a>
+    <a href="#team" class="wide"><span lang="en">Team</span><span lang="zh">团队</span></a>
+    <a href="https://github.com/Ojerinde/SmearSense" class="wide">GitHub</a>
+    <button id="lang">中文</button>
+  </nav>
+
+  <header class="wrap hero">
+    <h1>
+      <span lang="en">Malaria microscopy on the phone, tested at clinics it has never seen.</span>
+      <span lang="zh">用手机读疟疾血片，并在从未见过的诊所接受检验。</span>
+    </h1>
+    <p class="lead">
+      <span lang="en">Photograph thick blood films through the clinic's own microscope. SmearSense counts parasites and white blood cells, offline, and refers what it cannot read.</span>
+      <span lang="zh">通过诊所现有显微镜拍摄厚血膜。SmearSense 离线计数疟原虫和白细胞，无法判断的玻片转交人工阅片。</span>
+    </p>
+    <div class="actions">
+      <a class="button primary" href="scan/"><span lang="en">Open the app</span><span lang="zh">打开应用</span></a>
+      <a class="button" href="#evidence"><span lang="en">See the evidence</span><span lang="zh">查看证据</span></a>
+    </div>
+  </header>
+
+  <section class="wrap">
+    <h2><span lang="en">The problem</span><span lang="zh">问题</span></h2>
+    <div class="stats">
+      <div>
+        <b>610,000</b>
+        <span lang="en">malaria deaths in 2024, 95% in Africa</span><span lang="zh">2024 年疟疾死亡人数，95% 在非洲</span>
+        <a href="https://cdn.who.int/media/docs/default-source/malaria/world-malaria-reports/world-malaria-report-2025-partner-briefing-eng.pdf">WHO 2025</a>
+      </div>
+      <div>
+        <b>53%</b>
+        <span lang="en">of uninfected children cleared by routine microscopy in Kano, Nigeria</span><span lang="zh">尼日利亚卡诺常规镜检对未感染儿童的正确排除率</span>
+        <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11646358/">Cureus 2024</a>
+      </div>
+      <div>
+        <b>10,697</b>
+        <span lang="en">laboratory scientists left Nigeria by 2023</span><span lang="zh">截至 2023 年离开尼日利亚的检验人员</span>
+        <a href="https://guardian.ng/news/nigeria/registrar-confirms-emigration-of-10697-medical-laboratory-scientists/">MLSCN</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2><span lang="en">How it works</span><span lang="zh">工作流程</span></h2>
+    <ol class="steps">
+      <li><b><span lang="en">Photograph</span><span lang="zh">拍摄</span></b><span lang="en">fields at 100x oil through the eyepiece.</span><span lang="zh">在 100 倍油镜下通过目镜拍摄视野。</span></li>
+      <li><b><span lang="en">Calibrate</span><span lang="zh">校准</span></b><span lang="en">to the microscope from white blood cell size.</span><span lang="zh">根据白细胞大小校准显微镜尺度。</span></li>
+      <li><b><span lang="en">Count</span><span lang="zh">计数</span></b><span lang="en">parasites against white blood cells, as WHO does.</span><span lang="zh">按 WHO 方法以白细胞为基准计数原虫。</span></li>
+      <li><b><span lang="en">Decide</span><span lang="zh">判断</span></b><span lang="en">infected, negative after 100 fields, or refer.</span><span lang="zh">阳性、满 100 个视野后阴性，或转诊。</span></li>
+    </ol>
+  </section>
+
+  <section class="wrap">
+    <h2><span lang="en">What is new</span><span lang="zh">创新点</span></h2>
+    <div class="points">
+      <div>
+        <h3><span lang="en">Tested where it was not trained</span><span lang="zh">在未训练过的地方测试</span></h3>
+        <p><span lang="en">Every result comes from a country left out of training, or from a set no model trains on.</span><span lang="zh">每项结果都来自训练时排除的国家，或任何模型都未训练过的数据集。</span></p>
+      </div>
+      <div>
+        <h3><span lang="en">Calibrates to each microscope</span><span lang="zh">按显微镜自动校准</span></h3>
+        <p><span lang="en">White blood cells set the scale, with no labels and no ruler.</span><span lang="zh">以白细胞确定尺度，无需标注，无需标尺。</span></p>
+      </div>
+      <div>
+        <h3><span lang="en">Offline on any phone</span><span lang="zh">任何手机离线运行</span></h3>
+        <p><span lang="en">Runs in the browser. Images never leave the device.</span><span lang="zh">在浏览器中运行，图像不离开设备。</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="evidence">
+    <h2><span lang="en">Evidence</span><span lang="zh">证据</span></h2>
+    <p class="muted"><span lang="en">Slide results from models that never saw the test source. Small numbers are 95% intervals.</span><span lang="zh">来自从未见过测试数据源的模型的玻片级结果。小字为 95% 置信区间。</span></p>
+    <div id="results" class="scroll"></div>
+    <p class="muted small">
+      <span lang="en">NM-AIST units are photographs; its rows are the mean of four models with the range. Its calibration row is exploratory, as calibration was designed after this set revealed the magnification mismatch. A decision rule that failed its pre-registered test is reported in the repository and not used.</span>
+      <span lang="zh">NM-AIST 以照片为单位，各行为四个模型的均值及范围。尺度校准是在该数据集暴露放大倍数不匹配后设计的，因此其校准行属于探索性结果。一项未通过预注册检验的判定规则已在代码库中报告，未被采用。</span>
+    </p>
+    <h3><span lang="en">Checks</span><span lang="zh">核查</span></h3>
+    <ul id="checks"></ul>
+  </section>
+
+  <section class="wrap">
+    <h2><span lang="en">Where it fits</span><span lang="zh">定位</span></h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th><span lang="en">Option</span><span lang="zh">方案</span></th><th><span lang="en">Needs</span><span lang="zh">所需</span></th><th><span lang="en">Sensitivity / specificity</span><span lang="zh">灵敏度 / 特异度</span></th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span lang="en">Manual microscopy</span><span lang="zh">人工镜检</span></td><td><span lang="en">A trained reader</span><span lang="zh">训练有素的镜检人员</span></td><td>73% / 53% <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11646358/">Kano</a></td></tr>
+          <tr><td>miLab</td><td><span lang="en">A dedicated instrument</span><span lang="zh">专用仪器</span></td><td>94.2% / 99.0% <a href="https://pubmed.ncbi.nlm.nih.gov/41680805/">Ghana</a></td></tr>
+          <tr><td>EasyScan GO</td><td><span lang="en">A slide scanner</span><span lang="zh">玻片扫描仪</span></td><td>91.1% / 75.6% <a href="https://doi.org/10.1186/s12936-022-04146-1">11 sites</a></td></tr>
+          <tr><td><b>SmearSense</b></td><td><b><span lang="en">The clinic's microscope and a phone</span><span lang="zh">诊所现有显微镜和一部手机</span></b></td><td><a href="#evidence"><span lang="en">Above</span><span lang="zh">见上</span></a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small"><span lang="en">From different studies; not a head-to-head comparison.</span><span lang="zh">数据来自不同研究，并非直接对比。</span></p>
+  </section>
+
+  <section class="wrap" id="team">
+    <h2><span lang="en">Team</span><span lang="zh">团队</span></h2>
+    <ul class="team">
+      <li>Ameh Glory Ene-dugbo-ojo</li>
+      <li>Ojerinde Joel Segun</li>
+      <li>Mustapha Ibrahim Ishola</li>
+    </ul>
+  </section>
+
+  <footer class="wrap small muted">
+    <p>
+      <span lang="en">Public data:</span><span lang="zh">公开数据：</span>
+      NLM Bangladesh, <a href="https://doi.org/10.7910/DVN/VEADSE">Lacuna Ghana</a>, <a href="https://doi.org/10.5281/zenodo.4314960">Shaka Tanzania</a>,
+      <a href="https://doi.org/10.5281/zenodo.7484518">INS Colombia</a>, NM-AIST Tanzania, <a href="https://doi.org/10.17632/6zpxnhjxzz.1">Bowen Nigeria</a>.
+    </p>
+    <p><span lang="en">Research prototype. Not a medical device.</span><span lang="zh">研究原型，非医疗器械。</span></p>
+  </footer>
+
+  <script src="site.js"></script>
+</body>
+</html>

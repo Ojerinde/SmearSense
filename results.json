@@ -1,0 +1,157 @@
+{
+ "sets": [
+  {
+   "name": "Bangladesh, held out",
+   "name_zh": "孟加拉国（留出）",
+   "negatives": 50,
+   "positives": 150,
+   "rows": [
+    {
+     "arm": "Detector",
+     "arm_zh": "检测器",
+     "sensitivity": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "specificity": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "auc": [
+      0.5557,
+      0.4516,
+      0.6503
+     ]
+    },
+    {
+     "arm": "Detector with calibration",
+     "arm_zh": "检测器 + 尺度校准",
+     "sensitivity": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "specificity": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "auc": [
+      0.5557,
+      0.4516,
+      0.6503
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Colombia, held out",
+   "name_zh": "哥伦比亚（留出）",
+   "negatives": 12,
+   "positives": 88,
+   "rows": [
+    {
+     "arm": "Detector",
+     "arm_zh": "检测器",
+     "sensitivity": [
+      0.7727,
+      0.6818,
+      0.8523
+     ],
+     "specificity": [
+      0.5,
+      0.25,
+      0.75
+     ],
+     "auc": [
+      0.6458,
+      0.4083,
+      0.8641
+     ]
+    },
+    {
+     "arm": "Detector with calibration",
+     "arm_zh": "检测器 + 尺度校准",
+     "sensitivity": [
+      0.7727,
+      0.6818,
+      0.8523
+     ],
+     "specificity": [
+      0.5,
+      0.25,
+      0.75
+     ],
+     "auc": [
+      0.6458,
+      0.4083,
+      0.8641
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Tanzania (NM-AIST), never trained on",
+   "name_zh": "坦桑尼亚（NM-AIST）（从未训练）",
+   "negatives": 1071,
+   "positives": 1139,
+   "rows": [
+    {
+     "arm": "Detector",
+     "arm_zh": "检测器",
+     "sensitivity": [
+      0.5687249999999999,
+      0.0053,
+      0.9614
+     ],
+     "specificity": [
+      0.59245,
+      0.2521,
+      1.0
+     ],
+     "auc": [
+      0.64835,
+      0.5026,
+      0.7617
+     ]
+    },
+    {
+     "arm": "Detector with calibration",
+     "arm_zh": "检测器 + 尺度校准",
+     "sensitivity": [
+      0.7197250000000001,
+      0.4688,
+      0.9421
+     ],
+     "specificity": [
+      0.89845,
+      0.6536,
+      0.986
+     ],
+     "auc": [
+      0.925475,
+      0.8892,
+      0.9693
+     ]
+    }
+   ],
+   "mean": true
+  }
+ ],
+ "checks": [
+  {
+   "en": "The phone runs the trained network itself: exported scores match PyTorch to 1e-05.",
+   "zh": "手机运行的就是训练好的网络：导出后的得分与 PyTorch 相差不超过 1e-05。"
+  },
+  {
+   "en": "Calibration left 4 of 4 held-out sites unchanged and resized NM-AIST by ×0.18 to ×0.25.",
+   "zh": "尺度校准使 4 个留出站点中的 4 个保持不变，并将 NM-AIST 缩放 ×0.18 至 ×0.25。"
+  },
+  {
+   "en": "On the same 32 photos, the app chose the same scale as the Python pipeline (×0.25).",
+   "zh": "在相同的 32 张照片上，应用选择的尺度与 Python 流程相同（×0.25）。"
+  }
+ ]
+}
