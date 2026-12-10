@@ -46,6 +46,20 @@ Slide confidence and referral (validation only).
   and the realised rate is reported for every held-out and test-only source.
 * Calibration error is the expected calibration error over 10 equal-width confidence
   bins (Guo et al. 2017), reported with the Brier score.
+
+Rule v2 (docs/PROTOCOL_V2.md, ``--rule v2``) changes the slide decision only.
+* Reference: a unit without annotated parasites is uninfected only when its source
+  annotates every parasite in every field (``EXHAUSTIVE``) or its publisher records it
+  as uninfected; otherwise it has no reference and is not scored.
+* Blank fields: validation fields of exhaustive sources with no annotated parasite.
+  False parasite rate per white blood cell lam = sum(false parasites) / sum(predicted
+  white blood cells); dispersion phi = Pearson statistic / (m - 1), floored at 1
+  (quasi-Poisson, McCullagh and Nelder 1989).
+* A unit with W predicted white blood cells (at least 1) and n predicted parasites is
+  called infected when P(N >= n) < 0.05 for N negative binomial with mean lam W and
+  variance phi lam W (Poisson when phi = 1), the limit-of-blank rule of CLSI EP17-A2.
+  The slide score is z = ln 0.05 - ln P(N >= n), positive exactly when the unit is
+  called infected; temperature scaling and referral act on z.
 """
 from __future__ import annotations
 
@@ -63,6 +77,9 @@ from .store import find_sources
 
 LABEL = {PARASITE: 0, WBC: 1}
 DENSITY_SOURCES = {"nlm_bangladesh", "colombia_ins"}  # white blood cells labelled in every field
+EXHAUSTIVE = {"nlm_bangladesh", "colombia_ins"}  # every parasite in every field annotated: absence is a finding
+BLANK_LEVEL = 0.05  # CLSI EP17-A2: the limit of blank is the 95th percentile of blank readings
+RULES = ("v1", "v2")
 WBC_PER_UL = 8000
 FLOOR = 0.05
 ALPHA = 0.10
@@ -192,7 +209,13 @@ def n_above(row, label, t) -> int:
 # ------------------------------------------------------------------ groups
 
 
-def group_table(rows, t_par, t_wbc, has_gt: bool, status_key: str | None = None) -> dict[str, dict]:
+def group_table(rows, t_par, t_wbc, has_gt: bool, status_key: str | None = None,
+                exhaustive: bool = True) -> dict[str, dict]:
+    """Per unit: fields, predicted and annotated counts, and the reference.
+
+    ``exhaustive`` False (rule v2 for sources that may leave parasites unannotated)
+    leaves units without annotated parasites without a reference (``positive`` None).
+    """
     g = defaultdict(lambda: {"fields": 0, "pred_par": 0, "pred_wbc": 0, "gt_par": 0, "gt_wbc": 0, "status": None})
     for r in rows:
         x = g[r["group"]]
@@ -212,7 +235,7 @@ def group_table(rows, t_par, t_wbc, has_gt: bool, status_key: str | None = None)
         if status_key:
             x["positive"] = {"infected": True, "uninfected": False}.get(x["status"])
         else:
-            x["positive"] = x["gt_par"] > 0 if has_gt else None
+            x["positive"] = (True if x["gt_par"] > 0 else (False if exhaustive else None)) if has_gt else None
     return dict(g)
 
 
@@ -237,6 +260,55 @@ def auc(pos: np.ndarray, neg: np.ndarray) -> float:
     return float((diff > 0).mean() + 0.5 * (diff == 0).mean())
 
 
+# ------------------------------------------------------------------ rule v2: cut-off from blank fields
+
+
+def fit_blank(rows, t_par: float, t_wbc: float) -> dict:
+    """False parasite rate per predicted white blood cell on blank fields, and its dispersion."""
+    blank = [r for r in rows if r["gt_n_0"] == 0]
+    if len(blank) < 2:
+        raise ValueError("rule v2 needs blank validation fields from an exhaustively annotated source")
+    fp = np.array([counts_at(*r["m_0"], t_par)[1] for r in blank], float)
+    w = np.array([max(1, n_above(r, 1, t_wbc)) for r in blank], float)
+    lam = fp.sum() / w.sum()
+    mu = np.maximum(lam * w, 1e-12)
+    phi = max(1.0, float(((fp - mu) ** 2 / mu).sum() / (len(blank) - 1)))
+    return {"rate_per_wbc": float(lam), "dispersion": phi, "fields": len(blank),
+            "false_parasites": int(fp.sum()), "white_cells": int(w.sum())}
+
+
+def log_tail(n: int, w: int, blank: dict) -> float:
+    """ln P(N >= n) for a blank unit with w predicted white blood cells."""
+    from scipy.stats import nbinom, poisson
+
+    if n <= 0:
+        return 0.0
+    mu = max(blank["rate_per_wbc"] * max(1, w), 1e-12)
+    phi = blank["dispersion"]
+    if phi <= 1.0 + 1e-9:
+        v = poisson.logsf(n - 1, mu)
+    else:
+        v = nbinom.logsf(n - 1, mu / (phi - 1), 1 / phi)
+    return float(max(v, -700.0))  # keep exp() finite
+
+
+def unit_z(x: dict, th: dict) -> float:
+    """Slide logit: v1 compares parasites per field with the cut-off; v2 is ln 0.05 - ln P(N >= n)."""
+    if th.get("rule", "v1") == "v2":
+        return float(np.log(BLANK_LEVEL) - log_tail(x["pred_par"], x["pred_wbc"], th["blank"]))
+    return slide_logit(x["pred_par"], x["fields"], th["slide_cutoff"])
+
+
+def unit_score(x: dict, th: dict) -> float:
+    return unit_z(x, th) if th.get("rule", "v1") == "v2" else x["score"]
+
+
+def unit_call(x: dict, th: dict) -> bool:
+    if th.get("rule", "v1") == "v2":
+        return unit_z(x, th) > 0
+    return x["score"] >= th["slide_cutoff"]
+
+
 # ------------------------------------------------------------------ slide confidence and referral
 
 
@@ -256,13 +328,13 @@ def fit_temperature(z: np.ndarray, y: np.ndarray) -> float:
     return float(np.exp(minimize_scalar(nll, bounds=(-6, 6), method="bounded").x))
 
 
-def calibrated(groups: dict[str, dict], cut: float, temperature: float) -> None:
+def calibrated(groups: dict[str, dict], th: dict, temperature: float) -> None:
     """Add the slide probability ``p`` and the confidence in the call ``conf`` to each group."""
     for x in groups.values():
-        z = slide_logit(x["pred_par"], x["fields"], cut)
-        x["p"] = float(1 / (1 + np.exp(-z / temperature)))
+        z = unit_z(x, th)
+        x["p"] = float(1 / (1 + np.exp(-np.clip(z / temperature, -700, 700))))
         x["conf"] = max(x["p"], 1 - x["p"])
-        x["call"] = z >= 0
+        x["call"] = unit_call(x, th)
 
 
 def ece(p: np.ndarray, y: np.ndarray, bins: int = ECE_BINS) -> float:
@@ -291,12 +363,12 @@ def crc_threshold(conf: np.ndarray, missed: np.ndarray, alpha: float = ALPHA) ->
     return float("inf")
 
 
-def fit_referral(val_groups: dict[str, dict], cut: float) -> dict:
+def fit_referral(val_groups: dict[str, dict], th: dict) -> dict:
     keys = [k for k, x in val_groups.items() if x["positive"] is not None]
-    z = np.array([slide_logit(val_groups[k]["pred_par"], val_groups[k]["fields"], cut) for k in keys])
+    z = np.array([unit_z(val_groups[k], th) for k in keys])
     y = np.array([val_groups[k]["positive"] for k in keys], bool)
     t = fit_temperature(z, y)
-    calibrated(val_groups, cut, t)
+    calibrated(val_groups, th, t)
     pos = [val_groups[k] for k in keys if val_groups[k]["positive"]]
     lam = crc_threshold(np.array([x["conf"] for x in pos]), np.array([not x["call"] for x in pos]))
     return {"temperature": round(t, 4), "alpha": ALPHA, "refer_below_confidence": lam,
@@ -365,7 +437,9 @@ def score_source(key: str, coco: dict, preds: dict[int, dict], th: dict, labelle
     images = coco["images"]
     rows = image_table(images, preds, ground_truth(coco) if labelled else None)
     status_key = None if labelled else "smear_status"
-    groups = group_table(rows, th["parasite"], th["wbc"], labelled, status_key)
+    v2 = th.get("rule", "v1") == "v2"
+    groups = group_table(rows, th["parasite"], th["wbc"], labelled, status_key,
+                         exhaustive=(key in EXHAUSTIVE) if v2 else True)
     keys = sorted(groups)
     rep = {"images": len(images), "groups": len(groups), "thresholds": th}
 
@@ -388,24 +462,26 @@ def score_source(key: str, coco: dict, preds: dict[int, dict], th: dict, labelle
 
     pos_keys = [k for k in keys if groups[k]["positive"] is True]
     neg_keys = [k for k in keys if groups[k]["positive"] is False]
-    cut = th.get("slide_cutoff")
-    if cut is not None:
+    decides = v2 or th.get("slide_cutoff") is not None
+    if decides:
+        call = {k: unit_call(groups[k], th) for k in pos_keys + neg_keys}
         if pos_keys:
-            rep["sensitivity"] = ci(bootstrap(pos_keys, lambda ks: np.mean([groups[k]["score"] >= cut for k in ks])))
+            rep["sensitivity"] = ci(bootstrap(pos_keys, lambda ks: np.mean([call[k] for k in ks])))
         if neg_keys:
-            rep["specificity"] = ci(bootstrap(neg_keys, lambda ks: np.mean([groups[k]["score"] < cut for k in ks])))
+            rep["specificity"] = ci(bootstrap(neg_keys, lambda ks: np.mean([not call[k] for k in ks])))
     if pos_keys and neg_keys:
-        sc = lambda ks, want: np.array([groups[k]["score"] for k in ks if groups[k]["positive"] is want])
+        sval = {k: unit_score(groups[k], th) for k in pos_keys + neg_keys}
+        sc = lambda ks, want: np.array([sval[k] for k in ks if groups[k]["positive"] is want])
         rep["auc"] = ci(bootstrap(pos_keys + neg_keys, lambda ks: auc(sc(ks, True), sc(ks, False))))
     rep["positive_groups"], rep["negative_groups"] = len(pos_keys), len(neg_keys)
 
-    if cut is not None and "temperature" in th:
-        calibrated(groups, cut, th["temperature"])
+    if decides and "temperature" in th:
+        calibrated(groups, th, th["temperature"])
         lam = th["refer_below_confidence"]
         lab = [k for k in keys if groups[k]["positive"] is not None]
         p = np.array([groups[k]["p"] for k in lab])
         y = np.array([groups[k]["positive"] for k in lab], bool)
-        p_raw = np.array([1 / (1 + np.exp(-slide_logit(groups[k]["pred_par"], groups[k]["fields"], cut))) for k in lab])
+        p_raw = np.array([1 / (1 + np.exp(-np.clip(unit_z(groups[k], th), -700, 700))) for k in lab])
         referred = lambda k: groups[k]["conf"] < lam
         kept = [k for k in lab if not referred(k)]
         rep["calibration"] = {"ece": round(ece(p, y), 4), "ece_uncalibrated": round(ece(p_raw, y), 4),
@@ -439,7 +515,9 @@ def score_source(key: str, coco: dict, preds: dict[int, dict], th: dict, labelle
     return rep
 
 
-def score_fold(pred_dir: Path, roots: list[Path], out: Path) -> dict:
+def score_fold(pred_dir: Path, roots: list[Path], out: Path, rule: str = "v1") -> dict:
+    if rule not in RULES:
+        raise ValueError(f"rule must be one of {RULES}")
     found = find_sources(roots)
     pred_dir = Path(pred_dir)
     # 1. thresholds from validation groups of the training sources
@@ -452,14 +530,22 @@ def score_fold(pred_dir: Path, roots: list[Path], out: Path) -> dict:
         val_rows[key] = image_table(images, preds, ground_truth(coco))
     t_par, t_wbc = best_threshold([r for rs in val_rows.values() for r in rs], 0), best_threshold([r for rs in val_rows.values() for r in rs], 1)
     for key, rows in val_rows.items():
-        for g, x in group_table(rows, t_par, t_wbc, True).items():
+        ex = (key in EXHAUSTIVE) if rule == "v2" else True
+        for g, x in group_table(rows, t_par, t_wbc, True, exhaustive=ex).items():
             val_groups[f"{key}:{g}"] = x
-    th = {"parasite": t_par, "wbc": t_wbc, "slide_cutoff": youden_cutoff(val_groups)}
-    if th["slide_cutoff"] is not None:
-        th.update(fit_referral(val_groups, th["slide_cutoff"]))
-    report = {"thresholds_from_validation": th, "validation_sources": sorted(val_rows), "results": {}}
+    if rule == "v2":
+        blank_rows = [r for k, rs in val_rows.items() if k in EXHAUSTIVE for r in rs]
+        th = {"rule": "v2", "parasite": t_par, "wbc": t_wbc, "blank": fit_blank(blank_rows, t_par, t_wbc),
+              "blank_level": BLANK_LEVEL}
+        th.update(fit_referral(val_groups, th))
+    else:
+        th = {"parasite": t_par, "wbc": t_wbc, "slide_cutoff": youden_cutoff(val_groups)}
+        if th["slide_cutoff"] is not None:
+            th.update(fit_referral(val_groups, th))
+    report = {"rule": rule, "thresholds_from_validation": th, "validation_sources": sorted(val_rows), "results": {}}
     # 2. apply unchanged to the held-out and test-only sources
-    for split in ("test", "test_bnadapt", "test_only", "test_only_bnadapt"):
+    splits = ("test", "test_only") if rule == "v2" else ("test", "test_bnadapt", "test_only", "test_only_bnadapt")
+    for split in splits:
         for f in sorted((pred_dir / split).glob("*.jsonl.gz")) if (pred_dir / split).exists() else []:
             key = f.name.split(".")[0]
             coco = labels(found[key])
@@ -475,8 +561,9 @@ def main(argv=None) -> None:
     ap.add_argument("--pred", type=Path, required=True, help="predictions folder written by evaluate.py")
     ap.add_argument("--roots", type=Path, nargs="+", required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--rule", choices=RULES, default="v1", help="slide decision: v1, or v2 (docs/PROTOCOL_V2.md)")
     a = ap.parse_args(argv)
-    rep = score_fold(a.pred, a.roots, a.out)
+    rep = score_fold(a.pred, a.roots, a.out, a.rule)
     print(json.dumps(rep["thresholds_from_validation"]))
     for k, v in rep["results"].items():
         print(k, {m: v[m] for m in ("sensitivity", "specificity", "auc", "density_within_25pct", "referral") if m in v})

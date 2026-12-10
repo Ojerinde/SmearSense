@@ -10,7 +10,7 @@ need a phone-verified account.
     python tools/kaggle_push.py train  --user <name> --held-out colombia_ins --loso a b c d [--recipe v2] [--samples N] [--epochs N]
     python tools/kaggle_push.py status --user <name>
     python tools/kaggle_push.py resume-data --user <name> --run fold-x --from <folder with last.pth>
-    python tools/kaggle_push.py score  --user <name> smearsense-train-fold-a smearsense-train-fold-b-resume ...
+    python tools/kaggle_push.py score  --user <name> smearsense-train-fold-a ... [--rule v2 --tag v1rule-v2]
 
 ``code`` uploads smearsense/ as the private dataset <user>/smearsense-code. ``deps``
 uploads DEIM at its current commit and the COCO checkpoint as <user>/smearsense-deps,
@@ -180,18 +180,18 @@ def run_of(notebook: str) -> str:
     return run.removesuffix("-resume")
 
 
-def push_score(user: str, notebooks: list[str], sources: list[str]) -> None:
+def push_score(user: str, notebooks: list[str], sources: list[str], rule: str = "v1", tag: str = "") -> None:
     """CPU notebook that scores finished folds; it attaches their outputs and the builds
     (for the labels), so the scores come from the same environment for every fold."""
     if not notebooks:
         raise SystemExit("name the training notebooks to score")
     for k in sources:
         S.get(k)
-    slug_ = "smearsense-score"
+    slug_ = "smearsense-score" + (f"-{tag}" if tag else "")
     d = STAGE / slug_
     d.mkdir(parents=True, exist_ok=True)
     runs = [run_of(n) for n in notebooks]
-    script = (ROOT / "kaggle" / "score_folds.py").read_text().replace("__RUNS__", repr(runs))
+    script = (ROOT / "kaggle" / "score_folds.py").read_text().replace("__RUNS__", repr(runs)).replace("__RULE__", rule)
     (d / "score_folds.py").write_text(script)
     meta = {
         "id": f"{user}/{slug_}", "title": slug_, "code_file": "score_folds.py",
@@ -239,6 +239,8 @@ def main() -> None:
     ap.add_argument("--resume-from", help="earlier training notebook slug to continue, e.g. smearsense-train-fold-x")
     ap.add_argument("--resume-dataset", action="store_true", help="continue from the dataset made by resume-data")
     ap.add_argument("--recipe", choices=["v1", "v2"], default="v1")
+    ap.add_argument("--rule", choices=["v1", "v2"], default="v1", help="score: slide decision rule")
+    ap.add_argument("--tag", default="", help="score: notebook name suffix, smearsense-score-<tag>")
     ap.add_argument("--from", dest="src", type=Path, help="resume-data: folder holding last.pth")
     a = ap.parse_intermixed_args()
     if shutil.which("kaggle"):
@@ -253,7 +255,7 @@ def main() -> None:
     elif a.action == "resume-data":
         push_resume_data(a.user, a.run, a.src, a.message)
     elif a.action == "score":
-        push_score(a.user, a.sources, (a.loso or S.loso_keys()) + a.test_only)
+        push_score(a.user, a.sources, (a.loso or S.loso_keys()) + a.test_only, a.rule, a.tag)
     elif a.action == "build":
         for k in a.sources or S.loso_keys() + S.test_keys():
             push_build(a.user, k)

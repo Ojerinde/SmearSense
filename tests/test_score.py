@@ -107,3 +107,47 @@ def test_crc_threshold_meets_the_corrected_bound():
         r2 = (missed & (conf >= lower)).mean()
         assert (200 * r2 + 1) / 201 > 0.1
     assert SC.crc_threshold(conf[:5], missed[:5], alpha=0.1) == float("inf")  # 5 slides cannot certify 10%
+
+
+# ------------------------------------------------------------------ rule v2 (docs/PROTOCOL_V2.md)
+
+
+def test_v2_reference_needs_exhaustive_annotation():
+    rows = [{"group": "u", "extra": {}, "pred_scores_0": np.array([]), "pred_scores_1": np.array([0.9]),
+             "gt_n_0": 0, "gt_n_1": 1}]
+    assert SC.group_table(rows, 0.5, 0.5, True)["u"]["positive"] is False  # v1: no box means uninfected
+    assert SC.group_table(rows, 0.5, 0.5, True, exhaustive=False)["u"]["positive"] is None  # v2, e.g. Ghana
+
+
+def _blank_rows(fp_per_field, wbc_per_field):
+    rows = []
+    for fp, w in zip(fp_per_field, wbc_per_field):
+        ps = np.full(fp, 0.9)
+        rows.append({"gt_n_0": 0, "m_0": (ps, np.zeros(fp, int), 0), "pred_scores_1": np.full(w, 0.9)})
+    return rows
+
+
+def test_v2_blank_rate_and_dispersion():
+    # equal counts: no extra variation, so the dispersion floors at 1 (Poisson)
+    b = SC.fit_blank(_blank_rows([1, 1, 1, 1], [20, 20, 20, 20]), 0.5, 0.5)
+    assert b["rate_per_wbc"] == 4 / 80 and b["dispersion"] == 1.0 and b["fields"] == 4
+    # clumped false parasites: overdispersed
+    c = SC.fit_blank(_blank_rows([0, 0, 0, 8], [20, 20, 20, 20]), 0.5, 0.5)
+    assert c["rate_per_wbc"] == 8 / 80 and c["dispersion"] > 1
+
+
+def test_v2_call_is_the_blank_tail_test():
+    from scipy.stats import poisson
+    th = {"rule": "v2", "blank": {"rate_per_wbc": 0.01, "dispersion": 1.0}}
+    # 200 white cells: a blank unit expects 2 false parasites; P(N >= 6) < 0.05 <= P(N >= 5)
+    assert poisson.sf(4, 2.0) >= 0.05 > poisson.sf(5, 2.0)
+    assert not SC.unit_call({"pred_par": 5, "pred_wbc": 200}, th)
+    assert SC.unit_call({"pred_par": 6, "pred_wbc": 200}, th)
+    z5, z6 = SC.unit_z({"pred_par": 5, "pred_wbc": 200}, th), SC.unit_z({"pred_par": 6, "pred_wbc": 200}, th)
+    assert z5 < 0 < z6
+    # the same count in a unit with more white cells is weaker evidence
+    assert SC.unit_z({"pred_par": 6, "pred_wbc": 400}, th) < z6
+    assert SC.unit_z({"pred_par": 0, "pred_wbc": 200}, th) == np.log(0.05)
+    # overdispersion raises the count needed
+    thd = {"rule": "v2", "blank": {"rate_per_wbc": 0.01, "dispersion": 3.0}}
+    assert not SC.unit_call({"pred_par": 6, "pred_wbc": 200}, thd)
