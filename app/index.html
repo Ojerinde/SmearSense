@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f3d3e">
+<title>SmearSense: malaria microscopy on the phone, tested at clinics it has never seen</title>
+<meta name="description" content="SmearSense reads Giemsa thick blood films through the microscope a clinic already owns, offline on a phone, and refers the slides it cannot read with confidence.">
+<link rel="icon" href="scan/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<nav class="top">
+  <a class="brand" href="#"><img src="scan/icon.svg" alt="" width="30" height="30">SmearSense</a>
+  <a href="#new" class="hide-s"><span lang="en">What is new</span><span lang="zh">创新点</span></a>
+  <a href="#evidence" class="hide-s"><span lang="en">Evidence</span><span lang="zh">证据</span></a>
+  <a href="#team" class="hide-s"><span lang="en">Team</span><span lang="zh">团队</span></a>
+  <button id="lang">中文</button>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker"><span lang="en">Artificial intelligence for malaria diagnosis</span><span lang="zh">人工智能疟疾诊断</span></p>
+    <h1><span lang="en">A malaria reader for the microscope every clinic already has</span>
+        <span lang="zh">为每个诊所现有的显微镜配上疟疾阅片助手</span></h1>
+    <p class="sub"><span lang="en">SmearSense finds malaria parasites and white blood cells in thick blood films photographed through the eyepiece, counts them the way WHO trains microscopists to, and sends the slides it cannot read with confidence to a human. It runs on the phone, with no internet and no image leaving the device.</span>
+      <span lang="zh">SmearSense 在通过目镜拍摄的厚血膜图像中检测疟原虫和白细胞，按照 WHO 培训镜检人员的方法计数，并将无法确定的玻片转交人工阅片。全部在手机上运行，无需联网，图像不离开设备。</span></p>
+    <div class="cta">
+      <a class="btn primary" href="scan/"><span lang="en">Open the app</span><span lang="zh">打开应用</span></a>
+      <a class="btn" href="#evidence"><span lang="en">See the evidence</span><span lang="zh">查看证据</span></a>
+    </div>
+  </div>
+</header>
+
+<section class="wrap" id="problem">
+  <h2><span lang="en">The problem</span><span lang="zh">问题</span></h2>
+  <div class="stats3">
+    <div><b>610,000</b><span lang="en">malaria deaths in 2024; 95% in the WHO African Region</span><span lang="zh">2024 年疟疾死亡人数，95% 在 WHO 非洲区域</span><a href="https://cdn.who.int/media/docs/default-source/malaria/world-malaria-reports/world-malaria-report-2025-partner-briefing-eng.pdf">WHO 2025</a></div>
+    <div><b>73% / 53%</b><span lang="en">of infections found, and of uninfected children cleared, by routine microscopy in Kano, Nigeria, against PCR</span><span lang="zh">尼日利亚卡诺常规镜检对照 PCR 的检出率 / 阴性正确率</span><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11646358/">Cureus 2024</a></div>
+    <div><b>10,697</b><span lang="en">medical laboratory scientists had left Nigeria by the end of 2023</span><span lang="zh">截至 2023 年底离开尼日利亚的医学检验人员</span><a href="https://guardian.ng/news/nigeria/registrar-confirms-emigration-of-10697-medical-laboratory-scientists/">MLSCN</a></div>
+  </div>
+  <p><span lang="en">Microscopy is the only routine test that measures how many parasites a patient carries, which is what severity and treatment failure are judged on. It depends on trained readers, and they are leaving. AI readers exist, but they are usually tested on images from the same source they were trained on, and accuracy falls at a new clinic with a different phone, microscope or stain.</span>
+     <span lang="zh">镜检是唯一能测定患者原虫数量的常规检测，而病情严重程度和治疗失败都依据该数量判断。镜检依赖训练有素的人员，而这些人员正在流失。现有的 AI 阅片系统通常在与训练数据同源的图像上测试，换到使用不同手机、显微镜或染色的新诊所后准确率会下降。</span></p>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2><span lang="en">How it works</span><span lang="zh">工作流程</span></h2>
+    <ol class="steps">
+      <li><b lang="en">Photograph</b><b lang="zh">拍摄</b><span lang="en">A laboratory scientist holds the phone to the eyepiece of the clinic's microscope and photographs thick-film fields at 100x oil.</span><span lang="zh">检验人员将手机贴近诊所显微镜目镜，在 100 倍油镜下拍摄厚血膜视野。</span></li>
+      <li><b lang="en">Detect</b><b lang="zh">检测</b><span lang="en">A detection network on the phone marks every parasite and white blood cell at full image resolution.</span><span lang="zh">手机上的检测网络以全分辨率标出每个疟原虫和白细胞。</span></li>
+      <li><b lang="en">Count</b><b lang="zh">计数</b><span lang="en">Parasites are counted against white blood cells, as WHO specifies, giving a density in parasites per µL.</span><span lang="zh">按照 WHO 规定以白细胞为基准计数原虫，得出每微升原虫密度。</span></li>
+      <li><b lang="en">Decide or refer</b><b lang="zh">判断或转诊</b><span lang="en">The slide is called infected only when the count exceeds what a parasite-free slide would show; uncertain slides go to a microscopist.</span><span lang="zh">仅当计数超过无原虫玻片的预期时判为阳性；不确定的玻片转交镜检人员。</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="wrap" id="new">
+  <h2><span lang="en">What is new</span><span lang="zh">创新点</span></h2>
+  <div class="cards">
+    <article><h3><span lang="en">Judged only at clinics it never saw</span><span lang="zh">只在从未见过的诊所上评判</span></h3>
+      <p><span lang="en">Every result comes from a source left out of training: four countries on three continents in turn, plus test sets from Tanzania and Nigeria that no model ever trains on. This is the question a new clinic asks.</span><span lang="zh">所有结果都来自训练时被排除的数据源：轮流排除三大洲的四个国家，另有坦桑尼亚和尼日利亚的测试集，任何模型都不在其上训练。这正是新诊所关心的问题。</span></p></article>
+    <article><h3><span lang="en">A decision rule from laboratory standards</span><span lang="zh">源自检验标准的判定规则</span></h3>
+      <p><span lang="en">The cut-off is not tuned to a dataset. It is the limit of blank of CLSI EP17-A2: the parasite count a parasite-free slide of the same size would exceed only 5% of the time, measured on parasite-free fields and expressed in WHO units.</span><span lang="zh">判定阈值不针对某个数据集调参，而是 CLSI EP17-A2 的空白限：同等大小的无原虫玻片仅有 5% 的概率超过的计数，在无原虫视野上测得，并以 WHO 单位表示。</span></p></article>
+    <article><h3><span lang="en">It knows when to ask a human</span><span lang="zh">知道何时请人复核</span></h3>
+      <p><span lang="en">Each call carries a calibrated confidence. A referral threshold set by conformal risk control bounds the share of infected slides that are missed without referral at 10% on sites like the validation sites, and the bound is checked on every new site.</span><span lang="zh">每个判断都附有校准后的置信度。由保形风险控制设定的转诊阈值，使验证站点上未转诊而漏检的阳性玻片不超过 10%，并在每个新站点上检验这一界限。</span></p></article>
+    <article><h3><span lang="en">Offline, in the browser, on the phone</span><span lang="zh">离线运行于手机浏览器</span></h3>
+      <p><span lang="en">No app store, no server, no data plan. The trained network runs in the browser on WebGPU or WebAssembly, and its output is checked to match the training framework. Patient images never leave the device.</span><span lang="zh">无需应用商店、服务器或流量。训练好的网络通过 WebGPU 或 WebAssembly 在浏览器中运行，其输出经核对与训练框架一致。患者图像不离开设备。</span></p></article>
+    <article><h3><span lang="en">Checkable science</span><span lang="zh">可核查的科学</span></h3>
+      <p><span lang="en">Each change is written into a protocol and committed before its results exist. Checking the public data, we found images with no parasite boxes that are visibly infected, and we count a slide as uninfected only when its publisher says so. Folds that get worse are reported.</span><span lang="zh">每项改动在结果产生前写入方案并提交。核查公开数据时，我们发现一些未标注原虫框的图像明显已感染，因此只有发布方明确标为未感染的玻片才计为阴性。结果变差的折也如实报告。</span></p></article>
+  </div>
+</section>
+
+<section class="band" id="evidence">
+  <div class="wrap">
+    <h2><span lang="en">Evidence</span><span lang="zh">证据</span></h2>
+    <p class="muted"><span lang="en">Slide-level results on test sets with uninfected slides confirmed by their publisher or by full annotation. Each row is a model that never saw that source; 95% intervals from the cluster bootstrap.</span><span lang="zh">在含有经发布方或完整标注确认的阴性玻片的测试集上的玻片级结果。每一行均为从未见过该数据源的模型；括号内为整群自助法 95% 置信区间。</span></p>
+    <div id="results" class="tablewrap"></div>
+    <p class="muted small" id="resultsNote"></p>
+  </div>
+</section>
+
+<section class="wrap" id="compare">
+  <h2><span lang="en">Where it fits</span><span lang="zh">定位</span></h2>
+  <table class="plain">
+    <thead><tr><th><span lang="en">Option</span><span lang="zh">方案</span></th><th><span lang="en">Needs</span><span lang="zh">所需</span></th><th><span lang="en">Reported performance</span><span lang="zh">已报道性能</span></th></tr></thead>
+    <tbody>
+      <tr><td><span lang="en">Manual microscopy</span><span lang="zh">人工镜检</span></td><td><span lang="en">A trained reader</span><span lang="zh">训练有素的镜检人员</span></td><td>73% / 53% <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11646358/">Kano</a></td></tr>
+      <tr><td>miLab (Noul)</td><td><span lang="en">A dedicated instrument per site</span><span lang="zh">每个站点一台专用仪器</span></td><td>94.2% / 99.0% <a href="https://pubmed.ncbi.nlm.nih.gov/41680805/">Ghana</a></td></tr>
+      <tr><td>EasyScan GO (Motic)</td><td><span lang="en">A dedicated slide scanner</span><span lang="zh">专用玻片扫描仪</span></td><td>91.1% / 75.6% <a href="https://doi.org/10.1186/s12936-022-04146-1">11 sites</a></td></tr>
+      <tr><td>Malaria Screener (NLM)</td><td><span lang="en">A phone on a microscope</span><span lang="zh">显微镜上的手机</span></td><td><span lang="en">74.1% accuracy</span><span lang="zh">准确率 74.1%</span> <a href="https://doi.org/10.1186/s12936-023-04446-0">Sudan</a></td></tr>
+      <tr class="us"><td>SmearSense</td><td><span lang="en">The clinic's microscope and a phone</span><span lang="zh">诊所现有显微镜和一部手机</span></td><td><a href="#evidence"><span lang="en">Measured at unseen sites, above</span><span lang="zh">在未见站点上实测，见上</span></a></td></tr>
+    </tbody>
+  </table>
+  <p class="muted small"><span lang="en">Sensitivity / specificity. Figures are from different studies and populations and are not a head-to-head comparison.</span><span lang="zh">灵敏度 / 特异度。数据来自不同研究和人群，并非直接对比。</span></p>
+</section>
+
+<section class="band" id="team">
+  <div class="wrap">
+    <h2><span lang="en">Team</span><span lang="zh">团队</span></h2>
+    <div class="team">
+      <div><b>Ameh Glory Ene-dugbo-ojo</b></div>
+      <div><b>Ojerinde Joel Segun</b></div>
+      <div><b>Mustapha Ibrahim Ishola</b></div>
+    </div>
+    <p class="muted small"><span lang="en">Three equal members.</span><span lang="zh">三位成员地位平等。</span></p>
+  </div>
+</section>
+
+<footer class="wrap">
+  <h3><span lang="en">Data</span><span lang="zh">数据</span></h3>
+  <p class="small"><span lang="en">Trained and tested on public datasets, used under their licences:</span><span lang="zh">在公开数据集上训练和测试，遵循各自许可：</span>
+  NLM thick smears, Bangladesh (Yang et al., IEEE JBHI 2020);
+  Lacuna Ghana (minoHealth AI Labs, <a href="https://doi.org/10.7910/DVN/VEADSE">doi:10.7910/DVN/VEADSE</a>, CC BY 4.0);
+  Shaka et al., Tanzania (<a href="https://doi.org/10.5281/zenodo.4314960">doi:10.5281/zenodo.4314960</a>, CC BY 4.0);
+  INS Colombia (<a href="https://doi.org/10.5281/zenodo.7484518">doi:10.5281/zenodo.7484518</a>, CC BY 4.0);
+  NM-AIST Tanzania (Harvard Dataverse, CC0 1.0);
+  Bowen University, Nigeria (<a href="https://doi.org/10.17632/6zpxnhjxzz.1">doi:10.17632/6zpxnhjxzz.1</a>, CC BY 4.0).</p>
+  <p class="small warn"><span lang="en">Research prototype. Not a medical device. Not for diagnosis or treatment.</span><span lang="zh">研究原型，非医疗器械，不得用于诊断或治疗。</span></p>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d3e">
+<title>SmearSense scan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../"><img src="icon.svg" alt="" width="28" height="28"><span>SmearSense</span></a>
+  <span class="tag" data-i18n="prototype">Research prototype</span>
+  <button id="lang" class="ghost" aria-label="Language">中文</button>
+  <button id="aboutBtn" class="ghost" data-i18n="about">About</button>
+</header>
+
+<main>
+  <section id="loading" class="card">
+    <h2 data-i18n="loading">Loading the model on this phone</h2>
+    <div class="meter"><div id="loadBar"></div></div>
+    <p class="muted" id="loadNote" data-i18n="loadNote">About 40 MB, once. After that the app works with no internet.</p>
+  </section>
+
+  <section id="slide" class="hidden">
+    <div class="card">
+      <label class="field"><span data-i18n="slideId">Slide or patient code (stays on this phone)</span>
+        <input id="slideId" autocomplete="off" placeholder="e.g. OPD-0412"></label>
+      <div class="actions">
+        <label class="primary big" for="photo"><span data-i18n="addField">Photograph a field</span></label>
+        <input id="photo" type="file" accept="image/*" capture="environment" multiple hidden>
+        <button id="sampleBtn" class="secondary" data-i18n="sample">Try a sample field</button>
+      </div>
+      <p class="muted small" data-i18n="howTo">Thick film, Giemsa, 100x oil. Hold the phone to the eyepiece and photograph one field at a time.</p>
+    </div>
+
+    <div class="card verdict" id="verdict">
+      <div class="chip" id="chip" data-state="empty" data-i18n="noFields">No fields yet</div>
+      <p id="verdictText" class="lead"></p>
+      <div class="stats">
+        <div><b id="nFields">0</b><span data-i18n="fields">fields</span></div>
+        <div><b id="nPar">0</b><span data-i18n="parasites">parasites</span></div>
+        <div><b id="nWbc">0</b><span data-i18n="wbcs">white cells</span></div>
+        <div><b id="density">–</b><span data-i18n="densityUnit">parasites/µL</span></div>
+      </div>
+      <div class="progress">
+        <span data-i18n="wbcGoal">White cells counted (WHO counts against 200)</span>
+        <div class="meter"><div id="wbcBar"></div></div>
+        <span data-i18n="fieldGoal">Fields examined (WHO: 100 before a negative)</span>
+        <div class="meter"><div id="fieldBar"></div></div>
+      </div>
+      <p class="muted small" id="why"></p>
+      <div class="actions">
+        <button id="exportBtn" class="secondary" data-i18n="export">Save report</button>
+        <button id="newBtn" class="ghost" data-i18n="newSlide">New slide</button>
+      </div>
+    </div>
+
+    <div id="busy" class="card hidden">
+      <p id="busyText" data-i18n="reading">Reading the field…</p>
+      <div class="meter"><div id="tileBar"></div></div>
+    </div>
+
+    <div id="fieldsList"></div>
+  </section>
+
+  <dialog id="about">
+    <h2 data-i18n="aboutTitle">How SmearSense decides</h2>
+    <div id="aboutBody"></div>
+    <form method="dialog"><button class="primary" data-i18n="close">Close</button></form>
+  </dialog>
+</main>
+
+<script src="vendor/ort.all.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
