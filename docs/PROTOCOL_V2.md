@@ -48,3 +48,18 @@ All with 95% cluster bootstrap intervals. Every fold and test set is reported, i
 3. **The confirmatory claim** is the sensitivity and specificity with intervals on Bowen and Uganda, set against the WHO Level 1 detection standard of 90%. The result is reported whether or not it reaches that standard.
 
 Paired differences resample the same units for both arms. Thresholds, rules and criteria above are not changed after any v2 result is seen; any later analysis is labelled exploratory.
+
+## 7. Amendment: outcome of change A and change C
+
+**Change A did not meet its criterion.** Rescored under change A, the v1 models lost specificity on every primary test set: NM-AIST specificity fell from 0.25 to 0.63 under the v1 rule to 0.06 to 0.14 in the three folds that detect on NM-AIST, Colombia from 0.50 to 0.08, and NLM stayed at 0.00. The false parasite rate measured on blank validation fields (0.03 to 0.08 per white blood cell) does not carry to a new site, so the blank limit falls too low there. Change A is therefore not adopted; the v1 rule remains the slide decision, and change B is judged under both rules. Change A's numbers are reported.
+
+**Finding behind change C.** An exploratory look at NM-AIST, after the result above, showed that the predicted white blood cell count of a photograph alone separates infected from uninfected NM-AIST photographs (AUC 0.94 in the fold without Shaka), and that NM-AIST photographs are taken at about five times the magnification of every training source: white blood cells span about 500 px against medians of 80 to 136 px on the validation sources. The detector, which works at the native resolution it was trained on, is shown objects it has never seen at that size. NM-AIST results of v1 measure this mismatch as much as a new site.
+
+**Change C: site scale calibration, using no labels.** A clinic's microscope and camera fix the magnification, so scale is calibrated once per site from white blood cells, the cells a microscopist uses as a size reference.
+
+1. Reference: for the fold model, the median side (square root of box area) of predicted white blood cells at its white blood cell threshold, per validation source; the validated range [lo, hi] spans the smallest and largest of these medians, and the target is their geometric mean.
+2. Probe: 32 unlabelled images of the new site, spread evenly over its image list as for batch-norm statistics, are predicted at factors f = 2^(−k/2), k = 0 to 8 (1 down to 1/16). At each f, m(f) is the median side of the predicted white blood cells in resized pixels and n(f) their number.
+3. Choice: if n(1) ≥ 20 and m(1) lies within [lo / 1.25, hi × 1.25], f = 1 and the site is left unchanged. Otherwise f is the factor with n(f) ≥ 20 whose m(f) lies closest to the target on a log scale; if none has 20 white blood cells, f = 1 and the site is flagged.
+4. Every image of the site is then predicted after resizing by f, and boxes are mapped back to the original pixels.
+
+Change C applies to every held-out and test-only source of every fold, with the v1 and v2 models. Because NM-AIST motivated it, its NM-AIST results are labelled exploratory; Bowen and Uganda, not yet scored, remain the confirmatory test of the full recipe, which is v1 or v2 training (by criterion 2), the v1 slide rule, and change C.
