@@ -63,3 +63,5 @@ Paired differences resample the same units for both arms. Thresholds, rules and 
 4. Every image of the site is then predicted after resizing by f, and boxes are mapped back to the original pixels.
 
 Change C applies to every held-out and test-only source of every fold, with the v1 and v2 models. Because NM-AIST motivated it, its NM-AIST results are labelled exploratory; Bowen and Uganda, not yet scored, remain the confirmatory test of the full recipe, which is v1 or v2 training (by criterion 2), the v1 slide rule, and change C.
+
+**Known limitation of change C.** One factor serves a whole site, which assumes one camera setting per site. NM-AIST holds photographs at two resolutions, 2064 at 3840 × 2160 and 146 at 1640 × 922, and one factor rescales the smaller ones wrongly. The procedure above is applied unchanged; the phone app ties a calibration to the photo size of its probe fields and flags photographs of another size.
