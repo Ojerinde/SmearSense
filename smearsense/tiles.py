@@ -1,17 +1,4 @@
-"""Crops and tiles of large smear photographs, with their boxes.
-
-Parasites are 21 to 70 px across (5th to 95th percentile of the square root of box
-area, measured over all box-labelled sources) inside photographs of up to 4032 x 3024
-px. Shrinking a whole photograph to the detector's 640 px input would leave
-parasites at a few pixels, so the detector works on native-resolution windows, as
-in slicing-aided detection (Akyon et al., ICIP 2022).
-
-* Training draws random windows (``sample_window``).
-* Validation and inference use a fixed grid of overlapping tiles (``grid``).
-* A box cut by a window edge is kept when at least ``MIN_AREA_RATIO`` of its area is
-  inside, the default of SAHI's dataset slicer, so that partly visible objects at
-  tile borders are still learned and later merged across tiles.
-"""
+"""Crops and tiles of large smear photographs, with their boxes."""
 from __future__ import annotations
 
 import math
@@ -24,10 +11,7 @@ MIN_AREA_RATIO = 0.1  # SAHI slice_coco default
 
 def clip_boxes(boxes: np.ndarray, x0: float, y0: float, w: float, h: float,
                min_area_ratio: float = MIN_AREA_RATIO) -> tuple[np.ndarray, np.ndarray]:
-    """Clip xyxy boxes to a window and shift them into window coordinates.
-
-    Returns the clipped boxes and the indices of the input boxes that were kept.
-    """
+    """Clip xyxy boxes to a window and shift them into window coordinates."""
     boxes = np.asarray(boxes, dtype=np.float64).reshape(-1, 4)
     if len(boxes) == 0:
         return boxes.astype(np.float32), np.zeros(0, dtype=np.int64)
@@ -43,11 +27,7 @@ def clip_boxes(boxes: np.ndarray, x0: float, y0: float, w: float, h: float,
 
 
 def grid(width: int, height: int, tile: int = 640, overlap: float = 0.2) -> list[tuple[int, int, int, int]]:
-    """Overlapping tiles covering the image; the last row and column are aligned to the edge.
-
-    Every tile is exactly ``tile`` square unless the image is smaller, in which case
-    the tile is the whole image. Overlap 0.2 is SAHI's default.
-    """
+    """Overlapping tiles covering the image; the last row and column are aligned to the edge."""
     def starts(n: int) -> list[int]:
         if n <= tile:
             return [0]
@@ -59,10 +39,7 @@ def grid(width: int, height: int, tile: int = 640, overlap: float = 0.2) -> list
 
 def sample_window(width: int, height: int, side: int, rng: random.Random,
                   anchor: tuple[float, float, float, float] | None = None) -> tuple[int, int, int, int]:
-    """A random square window of ``side`` px; when ``anchor`` (xyxy) is given the window contains its centre.
-
-    Windows larger than the image are clamped to the image.
-    """
+    """A random square window of ``side`` px; when ``anchor`` (xyxy) is given the window contains its centre."""
     sw, sh = min(side, width), min(side, height)
     if anchor is None:
         return rng.randint(0, width - sw), rng.randint(0, height - sh), sw, sh

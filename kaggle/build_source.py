@@ -1,12 +1,4 @@
-"""Kaggle script: build one public source into the common format.
-
-Pushed by tools/kaggle_push.py with internet on and no GPU (CPU sessions do not use
-the weekly GPU quota). The notebook's output, /kaggle/working/<source>, becomes the
-input of the training notebooks through ``kernel_sources``.
-
-Every file is downloaded from its publisher and checked against the publisher's
-checksum before use (see smearsense/fetch.py).
-"""
+"""Kaggle script: build one public source into the common format."""
 import glob
 import logging
 import sys
@@ -14,13 +6,9 @@ from pathlib import Path
 
 SOURCE = "__SOURCE__"  # replaced by tools/kaggle_push.py
 
-def locate_package() -> Path:
-    """Return a folder holding the ``smearsense`` package from the code dataset.
 
-    Kaggle may unpack the uploaded package with or without its top folder, so the
-    package is recognised by its files; if its folder has another name it is copied
-    to /tmp/code/smearsense so that ``import smearsense`` works.
-    """
+def locate_package() -> Path:
+    """Return a folder holding the ``smearsense`` package from the code dataset."""
     import glob as _g
     import shutil as _sh
     from pathlib import Path as _P

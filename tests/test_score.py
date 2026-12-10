@@ -10,10 +10,12 @@ def _coco():
               {"id": 2, "group_id": "A", "width": 500, "height": 500, "file_name": "a2"},
               {"id": 3, "group_id": "B", "width": 500, "height": 500, "file_name": "b1"}]
     anns, n = [], 0
+
     def add(img, x, y, s, cat, ignore=0):
         nonlocal n
         n += 1
-        anns.append({"id": n, "image_id": img, "category_id": cat, "bbox": [x, y, s, s], "area": s * s, "ignore": ignore})
+        anns.append({"id": n, "image_id": img, "category_id": cat,
+                    "bbox": [x, y, s, s], "area": s * s, "ignore": ignore})
     for x in (10, 100, 200):
         add(1, x, 10, 40, 1)
     add(2, 300, 300, 40, 1)
@@ -39,7 +41,9 @@ def _perfect(coco, drop=0, extra=0):
         p["scores"].append(0.9)
         p["labels"].append(SC.LABEL[a["category_id"]])
     for _ in range(extra):  # confident false positives on the negative slide
-        preds[3]["boxes"].append([450, 20, 480, 50]); preds[3]["scores"].append(0.8); preds[3]["labels"].append(0)
+        preds[3]["boxes"].append([450, 20, 480, 50])
+        preds[3]["scores"].append(0.8)
+        preds[3]["labels"].append(0)
     return {i: {k: np.asarray(v, float if k != "labels" else int).reshape((-1, 4) if k == "boxes" else (-1,))
                 for k, v in p.items()} for i, p in preds.items()}
 
@@ -54,7 +58,9 @@ def test_perfect_detector_scores_perfectly():
     groups = SC.group_table(rows, t, SC.best_threshold(rows, 1), True)
     assert groups["A"]["positive"] and not groups["B"]["positive"]
     assert SC.youden_cutoff(groups) is not None
-    rep = SC.score_source("nlm_bangladesh", coco, preds, {"parasite": t, "wbc": 0.5, "slide_cutoff": SC.youden_cutoff(groups)}, True)
+    rep = SC.score_source(
+        "nlm_bangladesh", coco, preds, {
+            "parasite": t, "wbc": 0.5, "slide_cutoff": SC.youden_cutoff(groups)}, True)
     assert rep["sensitivity"]["value"] == 1 and rep["specificity"]["value"] == 1
     assert rep["density_within_25pct"]["value"] == 1
     assert rep["parasite_objects"]["f1"]["value"] == 1
@@ -109,9 +115,6 @@ def test_crc_threshold_meets_the_corrected_bound():
     assert SC.crc_threshold(conf[:5], missed[:5], alpha=0.1) == float("inf")  # 5 slides cannot certify 10%
 
 
-# ------------------------------------------------------------------ rule v2 (docs/PROTOCOL_V2.md)
-
-
 def test_v2_reference_needs_exhaustive_annotation():
     rows = [{"group": "u", "extra": {}, "pred_scores_0": np.array([]), "pred_scores_1": np.array([0.9]),
              "gt_n_0": 0, "gt_n_1": 1}]
@@ -153,9 +156,6 @@ def test_v2_call_is_the_blank_tail_test():
     assert not SC.unit_call({"pred_par": 6, "pred_wbc": 200}, thd)
 
 
-# ------------------------------------------------------------------ change C: site scale calibration
-
-
 def test_scale_choice_keeps_in_range_sites_and_rescales_others():
     from smearsense.scale import choose
     ref = {"range_px": [80.0, 136.0], "target_px": (80 * 136) ** 0.5}
@@ -169,11 +169,13 @@ def test_scale_choice_keeps_in_range_sites_and_rescales_others():
 
 
 def test_scale_reference_from_validation_predictions(tmp_path):
-    import gzip, json
+    import gzip
+    import json
     from smearsense.scale import reference
     for key, side in (("a", 80), ("b", 125)):
         with gzip.open(tmp_path / f"{key}.jsonl.gz", "wt") as f:
-            f.write(json.dumps({"image_id": 1, "boxes": [[0, 0, side, side], [0, 0, 10, 10]], "scores": [0.9, 0.9], "labels": [1, 0]}) + "\n")
+            f.write(json.dumps({"image_id": 1, "boxes": [[0, 0, side, side], [
+                    0, 0, 10, 10]], "scores": [0.9, 0.9], "labels": [1, 0]}) + "\n")
     r = reference(tmp_path, 0.5)
     assert r["range_px"] == [80.0, 125.0] and abs(r["target_px"] - 100.0) < 1e-9
 

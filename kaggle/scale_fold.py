@@ -1,13 +1,4 @@
-"""Kaggle script: change C (docs/PROTOCOL_V2.md section 7) for one finished fold, on CPU.
-
-Pushed by tools/kaggle_push.py (action ``scale``). Inputs: the code and deps datasets,
-the build notebooks, and the fold's training notebook, whose output holds the checkpoint
-and the validation predictions. The scale of every test source is calibrated from
-unlabelled images; sources whose factor is not 1 are predicted again.
-
-Output in /kaggle/working/<run>: SCALE_LOG.json (reference, probe and factor per source)
-and <split>_scaled/<source>.jsonl.gz.
-"""
+"""Kaggle script: change C (docs/PROTOCOL_V2.md section 7) for one finished fold, on CPU."""
 import glob
 import json
 import os
@@ -68,6 +59,7 @@ code = subprocess.call([sys.executable, "-m", "smearsense.evaluate", "--deim", s
                         "--checkpoint", str(ckpt), "--roots", "/kaggle/input", "--held-out", HELD_OUT, "--loso", *LOSO,
                         "--out", str(work), "--device", "cpu", "--scale-calibrate", "--val-pred", str(pred / "val"),
                         "--wbc-threshold", str(th["wbc"])], cwd=str(code_root), env=env)
-(work / "SCALE_RUN.json").write_text(json.dumps({"run": RUN, "checkpoint": ckpt.name, "thresholds": th, "exit_code": code}, indent=1))
+run_info = {"run": RUN, "checkpoint": ckpt.name, "thresholds": th, "exit_code": code}
+(work / "SCALE_RUN.json").write_text(json.dumps(run_info, indent=1))
 if code:
     raise SystemExit(f"scale calibration exited with {code}")

@@ -1,34 +1,4 @@
-"""SmearSense datasets and augmentations, registered into the DEIM training engine.
-
-DEIM (Huang et al., CVPR 2025; Apache 2.0) is used unmodified. Importing this module
-after DEIM's ``engine`` package registers the classes below under the names the
-YAML config refers to, through DEIM's own ``register`` decorator.
-
-Datasets
-* ``SmearCrops``: training windows drawn on the fly from the training sources of one
-  leave-one-source-out fold. Each draw picks a source with equal probability, as
-  DomainBed builds every minibatch from equal shares of each training domain
-  (Gulrajani and Lopez-Paz, ICLR 2021), so the largest source does not dominate.
-  Within a source an image is drawn at random, and three times in four the window is
-  placed on a random annotated object so that crops carry objects; the rest are
-  placed uniformly, which keeps empty background and uninfected fields in training.
-* ``SmearTiles``: a fixed set of grid tiles from the validation groups of the
-  training sources (up to 200 images per source, 3 tiles each, chosen by hash),
-  decoded once and held in memory, with a COCO index for DEIM's COCO evaluator. Used
-  only to choose the checkpoint; the held-out source is never read during training.
-
-Augmentations (Tellez et al., Medical Image Analysis 2019, section 3.1)
-* Basic: 90 degree rotations and mirroring; scaling between 0.8 and 1.2.
-* Brightness ratio 0.65 to 1.35 and contrast ratio 0.5 to 1.5.
-* HSV-light: hue and saturation shifts within +-0.1. HSV and HED augmentation
-  performed alike in that study and light was slightly better; the HED variant is not
-  used because its colour deconvolution matrix is specific to H&E, not Giemsa.
-* Blur and noise for phone optics; Tellez et al. set their ranges by visual
-  examination, and the same was done here (scripts/render_augment.py).
-
-Labels: parasite is class 0 and white blood cell class 1. Boxes flagged ``ignore``
-in the common format are not training targets and are crowd regions in evaluation.
-"""
+"""SmearSense datasets and augmentations, registered into the DEIM training engine."""
 from __future__ import annotations
 
 import hashlib
@@ -80,14 +50,7 @@ _torchvision_compat()
 
 
 def _barrier_before_reload() -> None:
-    """Make every rank wait at a barrier before DEIM reloads a checkpoint.
-
-    When stage 2 starts (collate ``stop_epoch``), every rank reloads best_stg1.pth, which
-    only rank 0 writes (``save_on_master``) at the end of the previous epoch, with no
-    barrier in between; another rank can then read the file while it is being written.
-    A barrier closes that window. The DEIM source stays unmodified; the method is
-    wrapped at import, and outside distributed training the wrapper does nothing extra.
-    """
+    """Make every rank wait at a barrier before DEIM reloads a checkpoint."""
     import torch.distributed as dist
     from engine.solver._solver import BaseSolver
 
@@ -135,7 +98,8 @@ def _load_split(roots, held_out: str, split: str, val_fraction: float, seed: int
     return per_source
 
 
-def _target(boxes_xyxy: np.ndarray, labels: np.ndarray, crowd: np.ndarray, w: int, h: int, image_id: int, idx: int) -> dict:
+def _target(boxes_xyxy: np.ndarray, labels: np.ndarray, crowd: np.ndarray,
+            w: int, h: int, image_id: int, idx: int) -> dict:
     boxes = torch.as_tensor(boxes_xyxy, dtype=torch.float32).reshape(-1, 4)
     return {
         "boxes": convert_to_tv_tensor(boxes, key="boxes", box_format="xyxy", spatial_size=(h, w)),
@@ -223,24 +187,38 @@ class SmearTiles(torchvision.datasets.CocoDetection):
         self.items = []   # (source, file_name, x0, y0, w, h)
         self.pixels = []  # uint8 arrays, decoded once: a full photograph takes about 0.1 s to decode
         images, annotations = [], []
-        h_ = lambda *parts: hashlib.sha256(":".join(map(str, (seed, *parts))).encode()).hexdigest()
+
+        def h_(*parts):
+            return hashlib.sha256(":".join(map(str, (seed, *parts))).encode()).hexdigest()
+
         for key in self.sources:
             store, ims, anns = per_source[key]
             # Fixed choice by hash, independent of file order: images first, then tiles within each.
             for im in sorted(ims, key=lambda m: h_(key, m["file_name"]))[:images_per_source]:
-                tiles = sorted(grid(im["width"], im["height"], tile, overlap), key=lambda t: h_(key, im["file_name"], *t))
+                tiles = sorted(
+                    grid(
+                        im["width"],
+                        im["height"],
+                        tile,
+                        overlap),
+                    key=lambda t: h_(
+                        key,
+                        im["file_name"],
+                        *t))
                 full = store.load(im["file_name"])
                 for (x0, y0, w, h) in tiles[:tiles_per_image]:
                     tid = len(self.items)
                     self.items.append((key, im["file_name"], x0, y0, w, h))
                     self.pixels.append(np.asarray(full.crop((x0, y0, x0 + w, y0 + h)), dtype=np.uint8))
-                    images.append({"id": tid, "width": w, "height": h, "file_name": f"{key}/{im['file_name']}@{x0},{y0}"})
+                    images.append({"id": tid, "width": w, "height": h,
+                                  "file_name": f"{key}/{im['file_name']}@{x0},{y0}"})
                     a_list = anns.get(im["id"], [])
                     boxes, kept = clip_boxes(coco_to_xyxy(a_list), x0, y0, w, h)
                     for b, j in zip(boxes, kept):
                         a = a_list[j]
                         bw, bh = float(b[2] - b[0]), float(b[3] - b[1])
-                        annotations.append({"id": len(annotations) + 1, "image_id": tid, "category_id": LABEL[a["category_id"]],
+                        annotations.append({"id": len(annotations) + 1, "image_id": tid,
+                                            "category_id": LABEL[a["category_id"]],
                                             "bbox": [float(b[0]), float(b[1]), bw, bh], "area": bw * bh,
                                             "iscrowd": int(a["ignore"])})
         self.coco = COCO()
@@ -276,9 +254,6 @@ class SmearTiles(torchvision.datasets.CocoDetection):
         return getattr(self, "_epoch", -1)
 
 
-# ---------------------------------------------------------------- augmentations
-
-
 def _unpack(inputs):
     inputs = inputs if len(inputs) > 1 else inputs[0]
     return inputs
@@ -296,17 +271,7 @@ def _set_boxes(target, boxes: torch.Tensor, w: int, h: int) -> dict:
 
 
 class Mosaic(nn.Module):
-    """Four quarter windows at native scale in one 2x2 canvas, the other three drawn from a cache.
-
-    DEIM's Dense O2O raises the number of targets per image with mosaic (Huang et al.,
-    CVPR 2025). DEIM's own mosaic shrinks each image to fit, which would halve every
-    parasite; here each quarter is a random window of a sample, unscaled, so object size
-    stays as the microscope recorded it. Decoding a phone photograph costs about 0.1 s,
-    so the three extra quarters come from a cache of recent samples, as in the cached
-    mosaic of RTMDet (Lyu et al., arXiv 2212.07784, 2022), with DEIM's cache settings
-    (50 samples, random eviction). The class keeps the name ``Mosaic`` because DEIM's
-    augmentation schedule switches it by that name.
-    """
+    """Four quarter windows at native scale in one 2x2 canvas, the other three drawn from a cache."""
 
     def __init__(self, size=640, min_area_ratio=MIN_AREA_RATIO, max_cached=50):
         super().__init__()
@@ -318,7 +283,8 @@ class Mosaic(nn.Module):
         sw, sh = min(q, w), min(q, h)
         x0, y0 = random.randint(0, w - sw), random.randint(0, h - sh)
         boxes, kept = clip_boxes(_boxes(target).numpy(), x0, y0, sw, sh, self.min_area_ratio)
-        return img.crop((x0, y0, x0 + sw, y0 + sh)), torch.as_tensor(boxes), target["labels"][torch.as_tensor(kept, dtype=torch.long)]
+        return img.crop((x0, y0, x0 + sw, y0 + sh)
+                        ), torch.as_tensor(boxes), target["labels"][torch.as_tensor(kept, dtype=torch.long)]
 
     def forward(self, *inputs):
         img, target, dataset = _unpack(inputs)
@@ -331,15 +297,15 @@ class Mosaic(nn.Module):
         q = self.size // 2
         canvas = Image.new("RGB", (self.size, self.size), (0, 0, 0))
         samples = [(img, target)] + [self.cache[random.randrange(len(self.cache))] for _ in range(3)]
-        all_b, all_l = [], []
+        all_b, all_labels = [], []
         for n, (im, tg) in enumerate(samples):
-            piece, b, l = self._quarter(im, tg, q)
+            piece, b, labels = self._quarter(im, tg, q)
             ox, oy = (n % 2) * q, (n // 2) * q
             canvas.paste(piece, (ox, oy))
             all_b.append(b.reshape(-1, 4) + torch.tensor([ox, oy, ox, oy], dtype=torch.float32))
-            all_l.append(l)
+            all_labels.append(labels)
         target = dict(target)
-        target["labels"] = torch.cat(all_l)
+        target["labels"] = torch.cat(all_labels)
         target["iscrowd"] = torch.zeros(len(target["labels"]), dtype=torch.int64)
         target = _set_boxes(target, torch.cat(all_b).reshape(-1, 4), self.size, self.size)
         return canvas, target, dataset
@@ -420,22 +386,13 @@ register(force=True)(BlurNoise)
 register(force=True)(Rot90Flip)
 
 
-# ------------------------------------------------------------------ recipe v2: MixStyle
-
 MIXSTYLE_P, MIXSTYLE_ALPHA, MIXSTYLE_EPS = 0.5, 0.1, 1e-6  # the official defaults
 MIXSTYLE_AFTER_STAGES = (0, 1)  # the two shallowest stages, as res1 and res2 in the official recommendation
 
 
-def mixstyle(x: torch.Tensor, p: float = MIXSTYLE_P, alpha: float = MIXSTYLE_ALPHA, eps: float = MIXSTYLE_EPS) -> torch.Tensor:
-    """MixStyle (Zhou et al., ICLR 2021; official code github.com/KaiyangZhou/mixstyle-release), training only.
-
-    With probability ``p`` per call, each feature map is normalised by its own per-channel
-    mean and standard deviation over space and re-styled with a convex mix of its
-    statistics and those of another sample of the batch (random pairing), the weight
-    drawn per sample from Beta(alpha, alpha). The statistics are detached, as in the
-    official code. They are computed in float32, because under mixed precision the
-    variance of a float16 map can overflow.
-    """
+def mixstyle(x: torch.Tensor, p: float = MIXSTYLE_P, alpha: float = MIXSTYLE_ALPHA,
+             eps: float = MIXSTYLE_EPS) -> torch.Tensor:
+    """MixStyle (Zhou et al., ICLR 2021; official code github.com/KaiyangZhou/mixstyle-release), training only."""
     if x.shape[0] < 2 or random.random() > p:
         return x
     b = x.shape[0]
@@ -450,14 +407,7 @@ def mixstyle(x: torch.Tensor, p: float = MIXSTYLE_P, alpha: float = MIXSTYLE_ALP
 
 
 def _mixstyle_backbone():
-    """Register HGNetv2MixStyle: HGNetv2 with MixStyle after its two shallowest stages.
-
-    The official code recommends two consecutive lower layers (res1 and res2 in ResNets)
-    and never the layer closest to the prediction; the first two HGNetv2 stages after the
-    stem are their counterparts. The class adds no parameters and keeps HGNetv2's
-    constructor, so the COCO checkpoint loads unchanged, and in evaluation mode the
-    network computes exactly what HGNetv2 computes.
-    """
+    """Register HGNetv2MixStyle: HGNetv2 with MixStyle after its two shallowest stages."""
     from engine.backbone.hgnetv2 import HGNetv2
 
     class HGNetv2MixStyle(HGNetv2):

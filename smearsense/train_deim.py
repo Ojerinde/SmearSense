@@ -2,8 +2,6 @@
 
     python -m smearsense.train_deim --deim <DEIM repo> -c config.yml -t coco_checkpoint.pth --use-amp --seed 0
     torchrun --nproc_per_node=2 -m smearsense.train_deim --deim <DEIM repo> -c config.yml ...
-
-Every argument after ``--deim <path>`` goes to DEIM's train.py unchanged.
 """
 from __future__ import annotations
 

@@ -1,29 +1,4 @@
-"""NLM thick smears, Bangladesh (Yang et al., IEEE JBHI 2020): Pf and uninfected sets.
-
-Facts read from the archives:
-
-* Infected: ``<patient>/<image>.jpg`` (1,883 images, 150 patients) with labels in
-  ``GT_updated/<patient>/<image>.txt``. 53 images have no label file; they are
-  excluded, because an unlabelled image of an infected patient cannot be assumed
-  negative.
-* Uninfected: ``NIH-NLM-ThickBloodSmearsU/Uninfected Patients/<patient>/tiled/<image>.tiff``
-  (1,141 images, 50 patients) with labels in ``.../Annotations/<patient>/<image>.txt``.
-* Label file: first line ``<n>,<width>,<height>`` (always 4032,3024, the stored
-  pixel frame), then one object per line:
-  ``id,Parasite,<comment>,Circle,2,cx,cy,px,py`` (centre and a point on the rim) or
-  ``id,White_Blood_Cell,<comment>,Point,1,x,y``.
-* JPEGs carry EXIF orientation 6 and the labels use the stored (unrotated) frame, so
-  boxes are mapped to the displayed frame with ``raw_box_to_display``.
-
-White blood cells are labelled as points only. A box is recovered from the image:
-the stained nucleus around the point is segmented by Otsu's threshold on colour
-saturation inside a window, and the connected component under the point gives the
-box. Yang et al. located white blood cells in these images with Otsu thresholding;
-saturation is used instead of grey level because the black area outside the
-microscope's field of view is as dark as a nucleus but not saturated. When no
-plausible component is found, the box falls back to the median recovered size in
-that image (or in the source). The method used for every box is recorded.
-"""
+"""NLM thick smears, Bangladesh (Yang et al., IEEE JBHI 2020): Pf and uninfected sets."""
 from __future__ import annotations
 
 import logging

@@ -1,17 +1,4 @@
-"""Leave-one-source-out folds and group-safe validation splits.
-
-Protocol (fixed before any test image is scored):
-
-* Fold k holds out every image of LOSO source k as the unseen-site test set. The
-  model never sees that source during training, model choice or threshold setting,
-  which is the deployment situation at a new clinic. This is the leave-one-domain-out
-  protocol of domain generalisation benchmarks (Gulrajani and Lopez-Paz, ICLR 2021).
-* From the remaining sources, a fixed fraction of groups (patients, slides or
-  photographs) goes to validation. Assignment is a hash of the group id, so it does
-  not depend on file order and never splits a group.
-* Test-only sources (the Nigerian hold-outs) are scored once per fold and are never
-  used for training or for any choice.
-"""
+"""Leave-one-source-out folds and group-safe validation splits."""
 from __future__ import annotations
 
 import hashlib
@@ -32,11 +19,7 @@ def make_folds(loso: list[str], test_only: list[str]) -> list[Fold]:
 
 
 def fold_for(held_out: str, loso=None) -> Fold:
-    """The fold that holds out ``held_out``; ``"none"`` trains on every source (final model).
-
-    ``loso`` lists the leave-one-source-out sources of the run; by default all
-    box-labelled sources in the registry.
-    """
+    """The fold that holds out ``held_out``; ``"none"`` trains on every source (final model)."""
     from . import sources as S
 
     loso = list(loso) if loso else S.loso_keys()

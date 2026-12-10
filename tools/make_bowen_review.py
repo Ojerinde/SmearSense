@@ -1,18 +1,4 @@
-"""Build a self-contained, blinded review page for marking Bowen smear type.
-
-Reference examples of known thick and thin films (tools/reference_examples, from the
-NM-AIST thick and thin folders, CC0) open before the first mark. The definitions follow
-WHO MM-SOP-08: a thin film is read where red cells lie side by side with minimal
-overlap; a thick film shows white cells on the lysed background.
-
-The page shows each image in a fixed shuffled order with no file name or folder, so
-the reviewer cannot see whether the image came from the positive or negative folder.
-Marks are saved in the browser as the reviewer works, and exported as
-``bowen_review.csv`` in the format ``smearsense.convert.bowen`` reads.
-
-Usage:
-    python tools/make_bowen_review.py data/raw/bowen_nigeria [out.html]
-"""
+"""Build a self-contained, blinded review page for marking Bowen smear type."""
 from __future__ import annotations
 
 import base64
@@ -173,7 +159,8 @@ def main(raw_dir: str, out: str | None = None) -> None:
     items = []
     for n, r in enumerate(rows):
         meta = {k: r[k] for k in ("file_name", "site", "smear_status", "width", "height")}
-        items.append({"id": hashlib.sha256(r["file_name"].encode()).hexdigest()[:12], "b64": thumb(raw / r["file_name"]), "meta": meta})
+        items.append({"id": hashlib.sha256(r["file_name"].encode()).hexdigest()
+                     [:12], "b64": thumb(raw / r["file_name"]), "meta": meta})
     key = hashlib.sha256("".join(r["file_name"] for r in rows).encode()).hexdigest()[:8]
     html = PAGE.replace("__EXAMPLES__", example_cards()).replace("__ITEMS__", json.dumps(items)).replace("__KEY__", key)
     dest = Path(out) if out else raw / "bowen_review.html"

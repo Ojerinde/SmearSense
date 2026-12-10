@@ -1,20 +1,4 @@
-"""Whole-photograph detection with a trained DEIM model, by overlapping tiles.
-
-Tiling follows slicing-aided inference (Akyon et al., ICIP 2022) with SAHI's defaults,
-read from its source: 640 px tiles with 20% overlap, and per-class merging of the
-detections from overlapping tiles. SAHI merges by greedy union when it keeps only
-scores of 0.1 and above, and by non-maximum suppression at IoU 0.5 when it keeps lower
-scores; detections are kept down to ``SCORE_FLOOR`` here so that average precision
-can be computed, hence suppression at IoU 0.5. SAHI's extra whole-image pass is not
-used, because a whole photograph shrunk to 640 px leaves parasites a few pixels wide.
-
-Tiles smaller than 640 px (photographs smaller than a tile) are padded, not
-stretched, so objects keep the size the model was trained on.
-
-``adapt_batchnorm`` re-estimates batch-norm statistics on unlabelled tiles from a new
-site (Schneider et al., NeurIPS 2020). It uses no labels, and it changes only the
-normalisation statistics, not any learned weight.
-"""
+"""Whole-photograph detection with a trained DEIM model, by overlapping tiles."""
 from __future__ import annotations
 
 import sys
@@ -39,7 +23,8 @@ def _tensor(img: Image.Image, size: int = TILE) -> torch.Tensor:
 
 
 class Detector:
-    def __init__(self, deim_root: Path, config: Path, checkpoint: Path, device: str = "cuda", batch: int = 32, half: bool = True):
+    def __init__(self, deim_root: Path, config: Path, checkpoint: Path,
+                 device: str = "cuda", batch: int = 32, half: bool = True):
         sys.path.insert(0, str(Path(deim_root).resolve()))
         import engine  # noqa: F401
         from engine.core import YAMLConfig
@@ -74,11 +59,7 @@ class Detector:
         return out
 
     def predict(self, img: Image.Image, score_floor: float = SCORE_FLOOR, scale: float = 1.0) -> dict:
-        """Detections in photograph coordinates: boxes (xyxy), scores and labels as numpy arrays.
-
-        ``scale`` resizes the photograph before detection (site scale calibration,
-        smearsense/scale.py); boxes are mapped back to the original pixels.
-        """
+        """Detections in photograph coordinates: boxes (xyxy), scores and labels as numpy arrays."""
         if scale != 1.0:
             src = img
             img = img.resize((max(1, round(src.width * scale)), max(1, round(src.height * scale))), Image.LANCZOS)
@@ -100,15 +81,12 @@ class Detector:
             labels.append(r["labels"][keep][ok])
         boxes, scores, labels = torch.cat(boxes), torch.cat(scores), torch.cat(labels)
         keep = torchvision.ops.batched_nms(boxes, scores, labels, MERGE_IOU)
-        return {"boxes": boxes[keep].numpy(), "scores": scores[keep].numpy(), "labels": labels[keep].numpy().astype(np.int64)}
+        return {"boxes": boxes[keep].numpy(), "scores": scores[keep].numpy(),
+                "labels": labels[keep].numpy().astype(np.int64)}
 
     @torch.no_grad()
     def adapt_batchnorm(self, images, max_tiles: int = 512) -> int:
-        """Replace batch-norm running statistics with those of unlabelled tiles from the new site.
-
-        Statistics are accumulated as a plain average over all tiles (momentum None),
-        the full adaptation of Schneider et al. Returns the number of tiles used.
-        """
+        """Replace batch-norm running statistics with those of unlabelled tiles from the new site."""
         bns = [m for m in self.model.modules() if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)]
         for m in bns:
             m.reset_running_stats()

@@ -1,18 +1,5 @@
 """Registry of public thick-smear datasets: where each file lives, its publisher
 checksum, its licence and the role it plays in validation.
-
-Every URL points at the original publisher (Harvard Dataverse, Zenodo, NLM,
-Mendeley Data, UCL figshare), never at a third-party mirror, so that each
-download can be checked against the checksum the publisher states. Checksums and
-sizes were read from the publishers' APIs on 5 December 2026.
-
-Roles
------
-``loso``  Sources with box labels for parasites and white blood cells. They take
-          turns as the unseen site in leave-one-source-out validation.
-``test``  Sources used only for testing, never for training or model choice. The
-          two Nigerian sources are here so that the first Nigerian result is a
-          true hold-out.
 """
 from __future__ import annotations
 
@@ -76,7 +63,8 @@ _add(Source(
                    size=3923792228,
                    sha256="520d1e5360ea78518af5f089bb1f962b5e903a962b040f51ffae6e02a4ebcfe5"),
         RemoteFile("NIH-NLM-ThickBloodSmearsU.zip",
-                   "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsU/NIH-NLM-ThickBloodSmearsU.zip",
+                   "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsU/"
+                   "NIH-NLM-ThickBloodSmearsU.zip",
                    size=2452470961,
                    sha256="9a6c3dbd6da524e1d99a0429e1d7eff8b24c877e5cc6e35b99941104918a4abf"),
     ),

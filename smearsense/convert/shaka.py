@@ -1,16 +1,4 @@
-"""Shaka et al. (Zenodo 4314960): 750 x 750 tiles with a COCO file and a tile map.
-
-Facts read from the archive itself:
-
-* ``COCO_mkapa_train/output.json`` holds 5,453 images and 24,255 boxes in seven
-  categories whose names were typed by hand ("Plasimodium trophozoite",
-  "Plasmodium trophozoites", "plasmodium", ...).
-* ``COCO_mkapa_train/mapper.csv`` maps each original iPhone photograph
-  (``IMG_2145``) to the tiles cut from it. Tiles from one photograph overlap in
-  content, so the photograph is the smallest unit that may not be split.
-* One box is labelled "WBCPlasmodium trophozoite", which could be either class; it
-  is kept with ``ignore=1``.
-"""
+"""Shaka et al. (Zenodo 4314960): 750 x 750 tiles with a COCO file and a tile map."""
 from __future__ import annotations
 
 import csv

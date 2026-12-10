@@ -26,7 +26,7 @@ def test_mixstyle_keeps_shape_and_mixes_statistics():
     assert y.shape == x.shape and y.dtype == x.dtype
     assert not torch.allclose(y.std(dim=(2, 3)), x.std(dim=(2, 3)))  # styles changed
     # content is kept: each map is an affine function of itself, so its normalised form is unchanged
-    norm = lambda t: (t - t.mean(dim=(2, 3), keepdim=True)) / t.std(dim=(2, 3), keepdim=True)
+    def norm(t): return (t - t.mean(dim=(2, 3), keepdim=True)) / t.std(dim=(2, 3), keepdim=True)
     assert torch.allclose(norm(y), norm(x), atol=1e-4)
     assert torch.equal(P.mixstyle(x, p=0.0), x)
 
@@ -90,7 +90,7 @@ def test_v1_config_is_unchanged(tmp_path):
 
 
 def test_v2_backbone_settings_equal_v1_as_fine_tuned(tmp_path):
-    """v1's backbone section is fine-tuned with pretrained off (DEIM train.py); v2 must match it apart from the class."""
+    """v2's backbone section matches v1's, pretrained off as DEIM sets it, apart from the class."""
     from smearsense.train_config import make_config
     v1 = make_config(Path(DEIM), "nlm_bangladesh", [str(tmp_path)], str(tmp_path))
     v2 = make_config(Path(DEIM), "nlm_bangladesh", [str(tmp_path)], str(tmp_path), recipe="v2")

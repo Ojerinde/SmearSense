@@ -1,20 +1,4 @@
-"""Download, verify and unpack the public sources.
-
-Design rules:
-
-* Every file is downloaded from the publisher and checked against the publisher's
-  MD5 or SHA-256 before it is used. A file that fails the check is deleted and the
-  build stops; nothing is trained on unverified bytes.
-* Downloads resume (HTTP Range) and retry with exponential backoff on 429 and 5xx,
-  because Dataverse, Zenodo and Mendeley all throttle large transfers.
-* Writes are atomic: data lands in ``<name>.part`` and is renamed only after the
-  checksum passes, so an interrupted run never leaves a file that looks complete.
-* Sources without a published checksum (NLM) get a SHA-256 recorded in
-  ``checksums.lock.json`` on first download; every later build must match it.
-* Archives are unpacked with path checks against zip-slip (CWE-22).
-
-Run ``python -m smearsense.fetch --help`` for the command-line interface.
-"""
+"""Download, verify and unpack the public sources."""
 from __future__ import annotations
 
 import argparse
@@ -49,8 +33,6 @@ SEVENZIP_SHA256 = "23babcab045b78016e443f862363e4ab63c77d75bc715c0b3463f6134cbcf
 class ChecksumError(RuntimeError):
     pass
 
-
-# ---------------------------------------------------------------- hashing
 
 def file_digest(path: Path, algo: str) -> str:
     h = hashlib.new(algo)
@@ -109,8 +91,6 @@ def verify(path: Path, rf: S.RemoteFile, lock: dict) -> None:
     elif pinned != got:
         raise ChecksumError(f"{rf.name}: sha256 {got} != pinned {pinned}; the publisher's file changed")
 
-
-# ---------------------------------------------------------------- download
 
 def _session() -> requests.Session:
     s = requests.Session()
@@ -204,9 +184,8 @@ def _download_once(rf: S.RemoteFile, final: Path, lock: dict, session: requests.
     return final
 
 
-# ---------------------------------------------------------------- dynamic file lists
-
-def zenodo_files(record: int, suffixes: tuple[str, ...], session: Optional[requests.Session] = None) -> list[S.RemoteFile]:
+def zenodo_files(record: int, suffixes: tuple[str, ...],
+                 session: Optional[requests.Session] = None) -> list[S.RemoteFile]:
     """List a Zenodo record's files with their published MD5."""
     session = session or _session()
     out = []
@@ -219,11 +198,9 @@ def zenodo_files(record: int, suffixes: tuple[str, ...], session: Optional[reque
     return sorted(out, key=lambda x: x.name)
 
 
-def hf_files(repo: str, prefixes: tuple[str, ...], session: Optional[requests.Session] = None) -> list[tuple[str, S.RemoteFile]]:
-    """List a Hugging Face dataset's files under ``prefixes`` with their published hashes.
-
-    LFS files carry a SHA-256 of the content; files stored in git carry git's blob SHA-1.
-    """
+def hf_files(repo: str, prefixes: tuple[str, ...],
+             session: Optional[requests.Session] = None) -> list[tuple[str, S.RemoteFile]]:
+    """List a Hugging Face dataset's files under ``prefixes`` with their published hashes."""
     session = session or _session()
     headers = {"Authorization": f"Bearer {hf_token()}"}  # the dataset is gated
     entries, url = [], f"https://huggingface.co/api/datasets/{repo}/tree/main?recursive=true"
@@ -258,10 +235,7 @@ def hf_files(repo: str, prefixes: tuple[str, ...], session: Optional[requests.Se
 
 def mendeley_files(dataset: str = "6zpxnhjxzz", version: int = 1,
                    session: Optional[requests.Session] = None) -> list[tuple[str, S.RemoteFile]]:
-    """List a Mendeley Data dataset's files with their published SHA-256.
-
-    Returns (folder path, file) pairs so the folder structure can be rebuilt.
-    """
+    """List a Mendeley Data dataset's files with their published SHA-256."""
     session = session or _session()
     base = f"https://data.mendeley.com/public-api/datasets/{dataset}"
 
@@ -293,8 +267,6 @@ def mendeley_files(dataset: str = "6zpxnhjxzz", version: int = 1,
     return out
 
 
-# ---------------------------------------------------------------- unpacking
-
 def _safe_target(root: Path, member: str) -> Path:
     target = (root / member).resolve()
     if os.path.commonpath([str(root.resolve()), str(target)]) != str(root.resolve()):
@@ -311,11 +283,7 @@ def unzip(archive: Path, out_dir: Path) -> None:
 
 
 def seven_zip(work_dir: Path) -> str:
-    """Return a 7-Zip executable that reads RAR5, installing the official build if needed.
-
-    On Linux only the official ``7zz`` is used: ``7z`` and ``7za`` there are often
-    p7zip builds without the RAR codec ("Unsupported Method").
-    """
+    """Return a 7-Zip executable that reads RAR5, installing the official build if needed."""
     names = ("7zz",) if platform.system() == "Linux" else ("7zz", "7z", "7za")
     for name in names:
         exe = shutil.which(name)
@@ -358,8 +326,6 @@ def unrar(first_part: Path, out_dir: Path, work_dir: Path) -> None:
     if res.returncode != 0:
         raise RuntimeError(f"7-Zip failed on {first_part.name}:\n{res.stdout[-2000:]}\n{res.stderr[-2000:]}")
 
-
-# ---------------------------------------------------------------- per-source fetch
 
 MISSING_OPTIONAL = ".missing_optional.json"
 

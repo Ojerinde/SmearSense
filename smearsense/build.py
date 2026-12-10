@@ -1,16 +1,4 @@
-"""Build one source end to end: fetch, verify, unpack, convert, write.
-
-Output layout (one folder per source, small enough for a Kaggle notebook output):
-
-    <out>/<key>/annotations.json   COCO file in the common format (schema.py)
-    <out>/<key>/images/...         only the images that annotations.json lists, or
-    <out>/<key>/images.zip         the same tree packed without compression (``pack``)
-    <out>/<key>/BUILD_REPORT.json  counts, checksums, licence, citation, versions
-    <out>/<key>/ATTRIBUTION.txt    licence and citation, as CC BY requires
-
-The report records every input checksum and the code version, so any result can
-be traced to the exact bytes it was computed from.
-"""
+"""Build one source end to end: fetch, verify, unpack, convert, write."""
 from __future__ import annotations
 
 import argparse
@@ -36,10 +24,7 @@ READS_RAW = {"colombia_ins", "bowen_nigeria"}
 
 
 def materialise(coco: dict, src_root: Path, dst_root: Path, mode: str = "copy") -> None:
-    """Place the listed images in the output folder by copy, hard link or move.
-
-    ``move`` is used on Kaggle, where the unpacked archive is scratch and disk is limited.
-    """
+    """Place the listed images in the output folder by copy, hard link or move."""
     if mode not in ("copy", "link", "move"):
         raise ValueError(f"unknown mode {mode}")
     for im in coco["images"]:
@@ -60,12 +45,7 @@ def materialise(coco: dict, src_root: Path, dst_root: Path, mode: str = "copy") 
 
 
 def pack_images(out_dir: Path) -> Path:
-    """Pack ``images/`` into ``images.zip`` without compression, then remove the folder.
-
-    Kaggle saves notebook output reliably only for a modest number of files, and
-    JPEG or PNG data does not compress further. A stored zip keeps each image at a
-    fixed offset, so training reads single members without unpacking (store.py).
-    """
+    """Pack ``images/`` into ``images.zip`` without compression, then remove the folder."""
     src, dst = out_dir / "images", out_dir / "images.zip"
     tmp = dst.with_suffix(".zip.part")
     with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_STORED, allowZip64=True) as z:

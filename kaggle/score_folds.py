@@ -1,13 +1,4 @@
-"""Kaggle script: score the predictions of finished fold notebooks.
-
-Pushed by tools/kaggle_push.py as a CPU notebook (no GPU quota). Inputs are the code
-dataset, the build notebooks (for the labels) and the training notebooks whose output
-holds <run>/predictions. Scoring needs no images, but the densest sources need more
-memory than a laptop has: the Ghana set alone holds 360,883 labelled parasites.
-
-Output: /kaggle/working/scores/<run>.json (rule v1) or <run>.<rule>.json, one per fold, written by smearsense.score
-with the thresholds fitted on each fold's validation predictions only.
-"""
+"""Kaggle script: score the predictions of finished fold notebooks."""
 import glob
 import json
 import subprocess

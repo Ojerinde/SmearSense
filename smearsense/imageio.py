@@ -1,19 +1,4 @@
-"""One rule for image orientation across all sources.
-
-Phone photographs store pixels in sensor order and an EXIF Orientation tag
-(TIFF/EXIF tag 274) that tells viewers how to rotate them. Sources disagree on which
-frame their labels use: Lacuna Ghana labels follow the displayed (rotated) image,
-NLM labels follow the stored pixels. Mixing the two silently misplaces every box.
-
-Rule used everywhere in SmearSense:
-
-* Images are always read through ``load_image``, which applies the EXIF rotation.
-* Every box in the common format is in that displayed frame.
-* Converters whose source labels the stored pixels call ``raw_box_to_display``.
-
-Only the four pure rotations (orientation 1, 3, 6, 8) are supported; mirrored
-orientations do not occur in these datasets and raise an error if they ever do.
-"""
+"""One rule for image orientation across all sources."""
 from __future__ import annotations
 
 from pathlib import Path

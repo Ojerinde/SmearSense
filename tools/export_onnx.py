@@ -1,17 +1,6 @@
 """Export a trained SmearSense detector to ONNX for the offline phone app.
 
     python tools/export_onnx.py --deim <DEIM repo> --checkpoint best_stg2.pth --out app/model/smearsense.onnx
-
-The network is DEIM-D-FINE-S in deploy mode with DEIM's own postprocessor, exported
-the way DEIM's tools/deployment/export_onnx.py does: inputs ``images`` (N x 3 x 640 x
-640, RGB scaled to 0..1) and ``orig_target_sizes`` (N x 2, width and height); outputs
-``labels``, ``boxes`` (x1 y1 x2 y2 in input pixels) and ``scores``. Recipe v2 adds no
-parameters (MixStyle is the identity at inference), so both recipes export through the
-v1 model definition.
-
-The export is checked against PyTorch on real tiles: the same top detections must come
-out with scores within ``TOL``. A report with the SHA-256 of the checkpoint and of the
-ONNX file is written beside it.
 """
 from __future__ import annotations
 
@@ -73,14 +62,16 @@ def sample_tiles(n: int) -> np.ndarray:
     """Real 640 px tiles from a built source if one is present, otherwise noise."""
     from PIL import Image
     tiles = []
-    for d in sorted((ROOT / "data" / "built").glob("*/images")) + sorted((ROOT / "data" / "built").glob("*/images.zip")):
+    for d in sorted((ROOT / "data" / "built").glob("*/images")) + \
+            sorted((ROOT / "data" / "built").glob("*/images.zip")):
         try:
             from smearsense.store import SourceStore
             store = SourceStore(d.parent)
             for im in store.coco()["images"][:n]:
                 img = store.load(im["file_name"]).convert("RGB")
                 w, h = img.size
-                img = img.crop((max(0, w // 2 - 320), max(0, h // 2 - 320), max(0, w // 2 - 320) + 640, max(0, h // 2 - 320) + 640))
+                img = img.crop((max(0, w // 2 - 320), max(0, h // 2 - 320),
+                               max(0, w // 2 - 320) + 640, max(0, h // 2 - 320) + 640))
                 a = np.zeros((640, 640, 3), np.uint8)
                 arr = np.asarray(img)
                 a[:arr.shape[0], :arr.shape[1]] = arr
@@ -124,7 +115,8 @@ def main(argv=None) -> None:
             tl, tb, ts = (v.numpy() for v in net(t, size))
         ol, ob, os_ = sess.run(None, {"images": x[i:i + 1], "orig_target_sizes": size.numpy()})
         keep = ts[0] >= 0.05
-        worst = max(worst, float(np.abs(np.sort(ts[0][keep]) - np.sort(os_[0][os_[0] >= 0.05][:keep.sum()])).max(initial=0)))
+        worst = max(worst, float(np.abs(np.sort(ts[0][keep]) -
+                                        np.sort(os_[0][os_[0] >= 0.05][:keep.sum()])).max(initial=0)))
         if keep.sum() != (os_[0] >= 0.05).sum():
             raise SystemExit(f"tile {i}: PyTorch keeps {keep.sum()} detections, ONNX {(os_[0] >= 0.05).sum()}")
     if worst > TOL:

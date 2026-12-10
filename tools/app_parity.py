@@ -1,12 +1,6 @@
 """Count parasites and white blood cells on the app's sample fields in Python, for parity with the browser.
 
     python tools/app_parity.py build/site
-
-Runs the site's own ONNX file and model.json thresholds with ONNX Runtime and the
-Python tiling (smearsense.tiles.grid, 640 px, 20% overlap, black padding) and the same
-per-class suppression at IoU 0.5, without the app's white cell scale check. The browser
-decodes JPEG with its own decoder, so counts may differ by a few objects; the output
-lists both for comparison with tests/js/browser_app.mjs.
 """
 from __future__ import annotations
 
@@ -53,18 +47,20 @@ def count(sess, img, th) -> dict:
         inp = tile.transpose(2, 0, 1)[None].astype(np.float32) / 255
         lab, box, sc = sess.run(None, {"images": inp, "orig_target_sizes": size})
         lab, box, sc = lab[0], box[0], sc[0]
-        for l, b, s in zip(lab, box, sc):
-            l = int(l)
-            if l not in (0, 1) or s < (th["parasite"] if l == 0 else th["wbc"]):
+        for label, b, s in zip(lab, box, sc):
+            label = int(label)
+            if label not in (0, 1) or s < (th["parasite"] if label == 0 else th["wbc"]):
                 continue
             b = np.clip(b, 0, [tw, t_h, tw, t_h])
             if b[2] - b[0] < 1 or b[3] - b[1] < 1:
                 continue
-            boxes.append(b + [x, y, x, y]); scores.append(float(s)); labels.append(l)
+            boxes.append(b + [x, y, x, y])
+            scores.append(float(s))
+            labels.append(label)
     boxes, scores, labels = np.array(boxes).reshape(-1, 4), np.array(scores), np.array(labels)
     out = {}
-    for l, name in ((0, "nPar"), (1, "nWbc")):
-        m = labels == l
+    for label, name in ((0, "nPar"), (1, "nWbc")):
+        m = labels == label
         out[name] = len(nms(boxes[m], scores[m], IOU)) if m.any() else 0
     return out
 

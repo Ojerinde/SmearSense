@@ -1,13 +1,6 @@
 """Combine two independent Bowen smear-type reviews into the file the converter reads.
 
     python tools/bowen_agreement.py review_a.csv review_b.csv data/raw/bowen_nigeria/bowen_review.csv
-
-Each input is a CSV downloaded from the review page by one reviewer. The output keeps a
-smear type only where both reviewers gave it; every disagreement and every image one
-of them left unmarked becomes "unclear", which the converter drops, so a field enters
-the test set as thick only when two people agreed. Agreement is reported as Cohen's
-kappa (Cohen, Educational and Psychological Measurement 1960) on the images both
-marked, with the disagreements listed for the reviewers to look at together.
 """
 from __future__ import annotations
 

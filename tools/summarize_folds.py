@@ -1,11 +1,6 @@
 """Combine the per-fold score files into one leave-one-source-out table.
 
     python tools/summarize_folds.py <scores folder> [--out summary.json]
-
-Each fold contributes its held-out source and the test-only sources it scored. For
-every metric the table gives the value with its 95% bootstrap interval per fold, then
-the mean and the range over folds, because the folds differ far more from one another
-than the bootstrap intervals within a fold suggest.
 """
 from __future__ import annotations
 
@@ -74,14 +69,17 @@ def main() -> None:
     if not reports:
         raise SystemExit(f"no fold-*.json in {a.scores}")
     sections = {}
-    for split, title in (("test", "Held-out source"), ("test_bnadapt", "Held-out source, batch-norm adapted"),
-                         ("test_only", "Test-only sources"), ("test_only_bnadapt", "Test-only sources, batch-norm adapted")):
+    splits = (("test", "Held-out source"), ("test_bnadapt", "Held-out source, batch-norm adapted"),
+              ("test_only", "Test-only sources"), ("test_only_bnadapt", "Test-only sources, batch-norm adapted"))
+    for split, title in splits:
         groups: dict[str, dict[str, dict]] = {}
         for run, rep in reports.items():
             for key, res in rep["results"].items():
                 if key.split("/")[0] == split:
-                    name = "held-out" if split.startswith("test") and not split.startswith("test_only") else key.split("/")[1]
-                    groups.setdefault(name, {})[f"{run} ({key.split('/')[1]})" if name == "held-out" else run] = rows_for(res)
+                    name = "held-out" if split.startswith("test") and not split.startswith(
+                        "test_only") else key.split("/")[1]
+                    groups.setdefault(name, {})[f"{run} ({key.split('/')[1]})" if name ==
+                                                "held-out" else run] = rows_for(res)
         for name, per_fold in groups.items():
             text, summary = table(f"{title}: {name}" if name != "held-out" else title, per_fold)
             print(text, end="\n\n")

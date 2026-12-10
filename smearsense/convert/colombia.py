@@ -1,23 +1,4 @@
-"""INS Colombia (Zenodo 7484518): one CSV row per image, boxes as Python literals.
-
-Facts read from ``data_base_malaria.csv`` and ``Database.pdf``:
-
-* Separator ``;``. Columns: External_ID, backgroundquality (g/b), numberleukocyteReal,
-  locationleukocyte, presenceparasite (0/1), locationParasite, numberparasite,
-  numberTrophozoite, numberSchizont, numberGametocyte.
-* Boxes are lists of ``{'top', 'left', 'height', 'width'}``; parasite boxes add
-  ``'type'``: t (trophozoite), e (esquizonte, schizont), g (gametocyte), sometimes
-  with stray spaces. Images without parasites carry one zero-size placeholder of
-  type N, which is dropped.
-* The per-box stage codes give 5,928 trophozoites, 111 schizonts and 149
-  gametocytes; the count columns give 5,927, 114 and 147. Totals agree (6,188), so
-  six boxes carry a different stage code from the counts. Stage is metadata only;
-  detection uses one parasite class, so this does not affect training.
-* 100 slides of 10 fields; the slide is the file-name prefix before the last
-  underscore (``c54_5`` -> ``c54``, ``L1a_2`` -> ``L1a``).
-* ``presenceparasite`` gives an image label, so the image-level metrics can be
-  computed on this source as well.
-"""
+"""INS Colombia (Zenodo 7484518): one CSV row per image, boxes as Python literals."""
 from __future__ import annotations
 
 import ast

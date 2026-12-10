@@ -1,12 +1,4 @@
-"""Read built sources, whether their images are a folder or a stored ``images.zip``.
-
-A built source (build.py) is a folder holding ``annotations.json`` and either
-``images/`` or ``images.zip``. Images are always returned in the displayed frame
-(EXIF orientation applied), the frame every box is stored in (imageio.py).
-
-Zip handles are opened lazily per process, because DataLoader workers are forked
-and a file handle must not be shared across processes.
-"""
+"""Read built sources, whether their images are a folder or a stored ``images.zip``."""
 from __future__ import annotations
 
 import io
@@ -55,11 +47,7 @@ class SourceStore:
 
 
 def find_sources(roots: list[Path]) -> dict[str, Path]:
-    """Map source key to built folder, searching each root recursively.
-
-    On Kaggle, the build notebooks' outputs are mounted under /kaggle/input with
-    paths that differ by mount version, so the key is read from each BUILD_REPORT.json.
-    """
+    """Map source key to built folder, searching each root recursively."""
     found: dict[str, Path] = {}
     for root in roots:
         for rep in Path(root).rglob("BUILD_REPORT.json"):

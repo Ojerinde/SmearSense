@@ -1,25 +1,13 @@
 """Publish the code to Kaggle and start the data-building and training notebooks.
 
-Uses the official Kaggle CLI (pip install kaggle six), signed in with ``kaggle auth
-login`` or a token from https://www.kaggle.com/settings/api. Notebooks with internet
-need a phone-verified account.
-
     python tools/kaggle_push.py code   --user <name>
     python tools/kaggle_push.py deps   --user <name> --deim <DEIM repo> --ckpt <COCO checkpoint>
     python tools/kaggle_push.py build  --user <name> shaka_tanzania colombia_ins ...
-    python tools/kaggle_push.py train  --user <name> --held-out colombia_ins --loso a b c d [--recipe v2] [--samples N] [--epochs N]
+    python tools/kaggle_push.py train  --user <name> --held-out colombia_ins --loso a b c d [--recipe v2]
     python tools/kaggle_push.py scale  --user <name> smearsense-train-fold-x --held-out x --loso a b c d
     python tools/kaggle_push.py status --user <name>
     python tools/kaggle_push.py resume-data --user <name> --run fold-x --from <folder with last.pth>
     python tools/kaggle_push.py score  --user <name> smearsense-train-fold-a ... [--rule v2 --tag v1rule-v2]
-
-``code`` uploads smearsense/ as the private dataset <user>/smearsense-code. ``deps``
-uploads DEIM at its current commit and the COCO checkpoint as <user>/smearsense-deps,
-with MANIFEST.json recording their origin and SHA-256. ``build`` pushes one CPU
-notebook per source, <user>/smearsense-data-<source>, whose output is the built
-source. ``train`` pushes a GPU notebook (two T4) that trains one fold, reading the
-build notebooks' outputs through kernel_sources. ``score`` pushes a CPU notebook,
-<user>/smearsense-score, that scores the predictions of the named training notebooks.
 """
 from __future__ import annotations
 
@@ -91,8 +79,10 @@ CKPT_URL = "https://drive.google.com/file/d/1tB8gVJNrfb6dhFvoHJECKOF5VpkthhfC"  
 
 def push_deps(user: str, deim: Path, ckpt: Path, message: str) -> None:
     deim, ckpt = Path(deim).resolve(), Path(ckpt).resolve()
-    commit = subprocess.run(["git", "-C", str(deim), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-    dirty = subprocess.run(["git", "-C", str(deim), "status", "--porcelain"], capture_output=True, text=True, check=True).stdout.strip()
+    commit = subprocess.run(["git", "-C", str(deim), "rev-parse", "HEAD"],
+                            capture_output=True, text=True, check=True).stdout.strip()
+    dirty = subprocess.run(["git", "-C", str(deim), "status", "--porcelain"],
+                           capture_output=True, text=True, check=True).stdout.strip()
     if dirty:
         raise SystemExit(f"DEIM working tree has local changes; it must stay at a clean commit:\n{dirty}")
     d = STAGE / "deps"
@@ -143,10 +133,10 @@ def push_train(user: str, held_out: str, loso: list[str], samples: int, epochs: 
         "language": "python", "kernel_type": "script", "is_private": "true",
         "enable_gpu": "true", "enable_internet": "true", "machine_shape": "NvidiaTeslaT4",
         "dataset_sources": [f"{user}/smearsense-code", f"{user}/smearsense-deps"]
-                           + ([f"{user}/{resume_slug(run)}"] if resume_dataset else []), "competition_sources": [],
+        + ([f"{user}/{resume_slug(run)}"] if resume_dataset else []), "competition_sources": [],
         # held-out and test-only builds are attached for prediction after training (see train_fold.py)
         "kernel_sources": [f"{user}/{slug(k)}" for k in [*loso, *test_only]]
-                          + ([f"{user}/{resume_from}"] if resume_from else []), "model_sources": [],
+        + ([f"{user}/{resume_from}"] if resume_from else []), "model_sources": [],
     }
     (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=1))
     print(kaggle("kernels", "push", "-p", str(d)))
@@ -157,9 +147,7 @@ def resume_slug(run: str) -> str:
 
 
 def push_resume_data(user: str, run: str, folder: Path, message: str) -> None:
-    """Upload a run's last.pth, best checkpoints and log.txt so a new notebook can continue it.
-
-    The files keep their run folder name, which train_fold.py searches for."""
+    """Upload a run's last.pth, best checkpoints and log.txt so a new notebook can continue it."""
     folder = Path(folder)
     if not (folder / "last.pth").exists():
         raise SystemExit(f"{folder} has no last.pth")
@@ -193,7 +181,16 @@ def push_score(user: str, notebooks: list[str], sources: list[str], rule: str = 
     d = STAGE / slug_
     d.mkdir(parents=True, exist_ok=True)
     runs = [run_of(n) for n in notebooks]
-    script = (ROOT / "kaggle" / "score_folds.py").read_text().replace("__RUNS__", repr(runs)).replace("__RULE__", rule).replace("__SCALED__", repr(scaled))
+    script = (
+        ROOT /
+        "kaggle" /
+        "score_folds.py").read_text().replace(
+        "__RUNS__",
+        repr(runs)).replace(
+            "__RULE__",
+            rule).replace(
+                "__SCALED__",
+        repr(scaled))
     (d / "score_folds.py").write_text(script)
     meta = {
         "id": f"{user}/{slug_}", "title": slug_, "code_file": "score_folds.py",
@@ -201,7 +198,7 @@ def push_score(user: str, notebooks: list[str], sources: list[str], rule: str = 
         "enable_gpu": "false", "enable_internet": "true",
         "dataset_sources": [f"{user}/smearsense-code"], "competition_sources": [],
         "kernel_sources": [f"{user}/{slug(k)}" for k in sources] + [f"{user}/{n.split('/')[-1]}" for n in notebooks]
-                          + ([f"{user}/smearsense-scale-{r}" for r in runs] if scaled else []),
+        + ([f"{user}/smearsense-scale-{r}" for r in runs] if scaled else []),
         "model_sources": [],
     }
     (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=1))

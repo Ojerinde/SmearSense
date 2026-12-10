@@ -1,10 +1,6 @@
 """Render training windows after augmentation, with their boxes, for visual checking.
 
     python scripts/render_augment.py --deim <DEIM repo> --roots data/built --held-out colombia_ins --out augment.jpg
-
-Parasite boxes are drawn red and white blood cell boxes blue. Each row shows one
-step of the pipeline applied on top of the previous ones, so a box that drifts off
-its object after a step points to that step.
 """
 from __future__ import annotations
 
@@ -41,8 +37,8 @@ def main() -> None:
 
     ds = SmearCrops(a.roots, a.held_out, transforms=None, samples_per_epoch=1000, require_all=False)
     ds.set_epoch(10)
-    steps = [("crop", None), ("mosaic", Mosaic()), ("stain", StainJitter()), ("blur+noise", BlurNoise(blur_p=1, noise_p=1)),
-             ("rot90+flip", Rot90Flip())]
+    steps = [("crop", None), ("mosaic", Mosaic()), ("stain", StainJitter()),
+             ("blur+noise", BlurNoise(blur_p=1, noise_p=1)), ("rot90+flip", Rot90Flip())]
     random.seed(1)
     cols = []
     for i in range(a.n):

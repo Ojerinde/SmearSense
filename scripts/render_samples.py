@@ -1,9 +1,4 @@
-"""Draw built boxes on images read through smearsense.imageio.load_image.
-
-Usage: python scripts/render_samples.py <built source dir> [n] [crop]
-Writes <dir>/QA_samples.jpg: n images (default 4), each cropped to a window around
-the boxes so cells are visible. Parasites red, white blood cells blue, ignored grey.
-"""
+"""Draw built boxes on images read through smearsense.imageio.load_image."""
 import json
 import random
 import sys

@@ -1,22 +1,4 @@
-"""Kaggle script: train DEIM-D-FINE-S for one leave-one-source-out fold.
-
-Pushed by tools/kaggle_push.py, which fills the settings below. Inputs:
-
-* dataset <user>/smearsense-code: the smearsense package;
-* dataset <user>/smearsense-deps: DEIM at a fixed commit and its COCO checkpoint,
-  with MANIFEST.json giving their origin and SHA-256;
-* the build notebooks <user>/smearsense-data-<source>, one per source.
-
-Output in /kaggle/working/<run>: DEIM's checkpoints (best_stg1.pth, best_stg2.pth,
-last.pth), its log.txt, the config, RUN_INFO.json with versions and hashes, and, for a
-full run, predictions/ written by smearsense.evaluate with the checkpoint DEIM chose
-on the validation tiles. Internet is used only to install DEIM's two missing pip
-packages.
-
-The held-out source and the test-only sources are attached so that the same session
-can predict on them after training. Training never opens them: SmearCrops and
-SmearTiles load only the training sources of the fold.
-"""
+"""Kaggle script: train DEIM-D-FINE-S for one leave-one-source-out fold."""
 import glob
 import hashlib
 import json
@@ -66,12 +48,7 @@ def find_one(pattern: str, zip_name: str | None = None) -> Path:
 
 
 def locate_package() -> Path:
-    """Return a folder holding the ``smearsense`` package from the code dataset.
-
-    Kaggle may unpack the uploaded package with or without its top folder, so the
-    package is recognised by its files; if its folder has another name it is copied
-    to /tmp/code/smearsense so that ``import smearsense`` works.
-    """
+    """Return a folder holding the ``smearsense`` package from the code dataset."""
     import glob as _g
     import shutil as _sh
     from pathlib import Path as _P
@@ -116,8 +93,10 @@ cfg_path = write_config(WORK / "config.yml", deim_root=deim_root, held_out=HELD_
 
 # 3. Train with DEIM's own engine, resuming if this run already has a last.pth.
 env = dict(os.environ, PYTHONPATH=str(code_root) + os.pathsep + os.environ.get("PYTHONPATH", ""))
-launcher = [sys.executable, "-m", "torch.distributed.run", f"--nproc_per_node={ngpu}", "-m"] if ngpu > 1 else [sys.executable, "-m"]
-args = launcher + ["smearsense.train_deim", "--deim", str(deim_root), "-c", str(cfg_path), "--seed", str(SEED), "--use-amp"]
+launcher = [sys.executable, "-m", "torch.distributed.run",
+            f"--nproc_per_node={ngpu}", "-m"] if ngpu > 1 else [sys.executable, "-m"]
+args = launcher + ["smearsense.train_deim", "--deim",
+                   str(deim_root), "-c", str(cfg_path), "--seed", str(SEED), "--use-amp"]
 resume = sorted(glob.glob(f"/kaggle/input/**/{RESUME_FROM or RUN}/last.pth", recursive=True))
 if RESUME_FROM and not resume:  # Kaggle may unpack an uploaded folder without its name
     resume = sorted(h for h in glob.glob("/kaggle/input/**/last.pth", recursive=True) if RESUME_FROM in h)
@@ -133,7 +112,13 @@ if EPOCHS is not None:
     args += ["-u", f"epoches={EPOCHS}"]
 print("running:", " ".join(args), flush=True)
 with open(WORK / "train_stdout.txt", "w") as log:
-    proc = subprocess.Popen(args, cwd=str(code_root), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc = subprocess.Popen(
+        args,
+        cwd=str(code_root),
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True)
     for line in proc.stdout:
         sys.stdout.write(line)
         log.write(line)
@@ -143,7 +128,8 @@ with open(WORK / "train_stdout.txt", "w") as log:
 for p in WORK.glob("checkpoint*.pth"):
     p.unlink()
 info = {
-    "run": RUN, "recipe": RECIPE, "held_out": HELD_OUT, "loso": LOSO, "samples_per_epoch": SAMPLES, "epochs_override": EPOCHS,
+    "run": RUN, "recipe": RECIPE, "held_out": HELD_OUT, "loso": LOSO,
+    "samples_per_epoch": SAMPLES, "epochs_override": EPOCHS,
     "total_batch": total_batch, "gpus": [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())],
     "exit_code": code, "seconds": round(time.time() - t0), "resumed_from": resume[0] if resume else None,
     "deim": manifest["deim"], "checkpoint": manifest["checkpoint"],

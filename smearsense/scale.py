@@ -1,20 +1,4 @@
-"""Site scale calibration from white blood cells (change C, docs/PROTOCOL_V2.md section 7).
-
-The detector works on photographs at the native resolution it was trained on. A clinic's
-microscope and camera fix the magnification, so the scale of a new site is calibrated
-once, without labels, from the size of the white blood cells the model finds, the cells a
-microscopist uses as a size reference.
-
-1. Reference: the median side (square root of box area) of predicted white blood cells
-   at the model's white blood cell threshold, per validation source; the validated range
-   spans the smallest and largest median, and the target is their geometric mean.
-2. Probe: ``PROBE_IMAGES`` unlabelled images of the site, spread evenly over its list,
-   predicted at factors 2^(-k/2), k = 0..8.
-3. Choice: keep f = 1 when at least ``MIN_WBC`` cells are found and their median lies
-   within the validated range widened by ``TOLERANCE``; otherwise the factor whose median
-   lies closest to the target on a log scale among those with ``MIN_WBC`` cells; f = 1 and
-   a flag when none qualifies.
-"""
+"""Site scale calibration from white blood cells (change C, docs/PROTOCOL_V2.md section 7)."""
 from __future__ import annotations
 
 import math

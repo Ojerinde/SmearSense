@@ -16,8 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 
 
-# ------------------------------------------------------------------ schema
-
 def test_clip_box_keeps_visible_part_and_drops_empty():
     b = schema.clip_box(schema.Box(-5, 10, 20, 20, schema.PARASITE), 100, 100)
     assert (b.x, b.y, b.w, b.h) == (0, 10, 15, 20)
@@ -39,8 +37,6 @@ def test_to_coco_round_trip_counts():
     assert s == {"images": 1, "groups": 1, "group_kind": ["slide"], "parasite_boxes": 1,
                  "wbc_boxes": 1, "ignored_boxes": 1}
 
-
-# ------------------------------------------------------------------ registry and verification
 
 def test_registry_roles_and_licences():
     assert set(S.loso_keys()) == {"nlm_bangladesh", "lacuna_uganda", "lacuna_ghana", "shaka_tanzania", "colombia_ins"}
@@ -65,8 +61,6 @@ def test_verify_detects_corruption(tmp_path):
         verify(p, S.RemoteFile("x.bin", "https://example.org/y"), lock)
 
 
-# ------------------------------------------------------------------ splits
-
 def test_folds_and_group_disjointness():
     folds = splits.make_folds(["a", "b", "c"], ["n"])
     assert [f.held_out for f in folds] == ["a", "b", "c"]
@@ -80,8 +74,6 @@ def test_folds_and_group_disjointness():
     v2 = {im["group_id"] for im in splits.split_images(list(reversed(ims)), folds[0], 0.2)["val"]}
     assert v1 == v2
 
-
-# ------------------------------------------------------------------ real data (skipped when absent)
 
 UNPACKED = ROOT / "data" / "unpacked"
 SHAKA = UNPACKED / "shaka_tanzania" / "COCO_mkapa_train" / "output.json"

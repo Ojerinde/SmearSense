@@ -1,19 +1,4 @@
-"""Lacuna Ghana thick smears (Dataverse VEADSE v5, minoHealth AI Labs).
-
-Facts read from the archive and checked by rendering:
-
-* ``Ghana/Thick/images/<n>.jpg`` (3,045) and ``Ghana/Thick/labels_yolo/<n>.txt`` (3,045),
-  YOLO format: ``class cx cy w h`` normalised to the image.
-* Class 0 is the parasite and class 1 the white blood cell: class 1 boxes are about
-  three times wider (median 0.046 against 0.0156 of the width) and sit on white
-  blood cells when drawn on the image.
-* Photographs are 4096 x 3072 stored with EXIF orientation 6; the labels follow the
-  displayed (rotated) frame, which was confirmed by rendering.
-* No slide or patient identifier is published, so each photograph is its own group.
-  Within-source validation may therefore share slides with training; the test fold
-  that holds out Ghana as a whole is unaffected.
-* Annotation completeness per field is not stated, so no image-level label is set.
-"""
+"""Lacuna Ghana thick smears (Dataverse VEADSE v5, minoHealth AI Labs)."""
 from __future__ import annotations
 
 from pathlib import Path

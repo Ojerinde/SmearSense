@@ -1,21 +1,4 @@
-"""Common annotation format for every source.
-
-Each source is converted to one COCO-style JSON file (Lin et al., ECCV 2014), the
-format read by torchvision, Detectron2, MMDetection, RT-DETR and D-FINE. Three
-fields are added to every image record so that splitting and evaluation never need
-the raw source again:
-
-* ``source``: registry key of the dataset the image came from.
-* ``group_id``: the unit that must never be split across training and test, the
-  patient when the source records one, otherwise the slide, otherwise the original
-  photograph that tiles were cut from. ``group_kind`` says which.
-* ``image_label``: ``"positive"``, ``"negative"`` or ``None`` when only boxes exist.
-
-Two object classes are kept, as in thick-film quantitation, where parasites are
-counted against white blood cells (WHO malaria microscopy SOP MM-SOP-09).
-Boxes whose class cannot be decided from the source labels are kept with
-``ignore=1`` so that they are neither rewarded nor penalised during evaluation.
-"""
+"""Common annotation format for every source."""
 from __future__ import annotations
 
 import json
@@ -69,11 +52,7 @@ DROPPED = {"count": 0}  # boxes removed by clip_box; reset and read by build.py
 
 
 def clip_box(b: Box, width: int, height: int) -> Optional[Box]:
-    """Clip a box to the image; return None when nothing of it remains.
-
-    Annotation tools allow boxes that run past the border by a few pixels. Clipping
-    keeps the visible part, which is what a detector can learn from.
-    """
+    """Clip a box to the image; return None when nothing of it remains."""
     x0, y0 = max(0.0, b.x), max(0.0, b.y)
     x1, y1 = min(float(width), b.x + b.w), min(float(height), b.y + b.h)
     if x1 - x0 < 1.0 or y1 - y0 < 1.0:

@@ -1,22 +1,4 @@
-"""Bowen University, Nigeria (Mendeley Data 6zpxnhjxzz): image-level test set.
-
-Facts read from the files and checked by rendering:
-
-* ``raw data/slides_with_positive_cells`` (422 JPEG) and ``.../slides_with_negative_cells``
-  (411 JPEG). File-name prefixes give three sites or slide sets: Iwo, PH and WHO.
-* ``annotated images`` holds 250 images with YOLO label files, but the boxes cannot
-  serve as a detection reference: 215 images carry only one box covering most of the
-  field (class 4), classes 0 and 1 appear together in 17 images, class 1 also marks
-  small specks, and the single class 2 box lies on a thin smear. No class names are
-  published. 224 of these images are byte-identical to raw images (71 under a
-  different name), so they add nothing beyond the raw set.
-* The folder name may describe the slide rather than each field, so it is stored as
-  ``smear_status``.
-* Some images are thin smears. A person marks smear type in ``bowen_review.csv``
-  (column smear_type: thick, thin or unclear). Until that column is filled, every
-  image is kept with smear ``unknown``; afterwards only thick smears are kept.
-* Duplicate files (same bytes) are kept once.
-"""
+"""Bowen University, Nigeria (Mendeley Data 6zpxnhjxzz): image-level test set."""
 from __future__ import annotations
 
 import csv
@@ -41,7 +23,8 @@ def read_review(path: Path) -> dict[str, str]:
     if not path.exists():
         return {}
     with open(path, newline="", encoding="utf-8") as f:
-        return {r["file_name"]: r["smear_type"].strip().lower() for r in csv.DictReader(f) if r.get("smear_type", "").strip()}
+        return {r["file_name"]: r["smear_type"].strip().lower() for r in csv.DictReader(f)
+                if r.get("smear_type", "").strip()}
 
 
 def write_review(path: Path, records: list[ImageRecord]) -> None:

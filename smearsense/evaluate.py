@@ -1,16 +1,4 @@
-"""Run a trained fold model over every image that fold is scored on, and save the detections.
-
-Three image sets per fold, each written as one gzipped JSON-lines file per source:
-
-* ``val``: the validation groups of the training sources. Operating thresholds and
-  calibration are fitted here, never on test data.
-* ``test``: every image of the held-out source.
-* ``test_only``: every image of the test-only sources (the Nigerian and NM-AIST sets).
-
-Test and test-only sets are predicted twice: with the trained batch-norm statistics,
-and after re-estimating them on that source's unlabelled images (``*_bnadapt``),
-so both results can be reported. Scoring (score.py) reads these files on a CPU.
-"""
+"""Run a trained fold model over every image that fold is scored on, and save the detections."""
 from __future__ import annotations
 
 import argparse
@@ -55,10 +43,7 @@ def _sample_for_bn(store: SourceStore, images: list[dict], n: int = 64):
 
 def jobs_for(roots: list[Path], held_out: str, loso=None, val_fraction: float = 0.15, seed: int = 0,
              adapt: bool = True) -> tuple[list[dict], list[str]]:
-    """Every (set, source, batch-norm mode) a fold predicts, with its pixel count as its cost.
-
-    The held-out source must be attached; a missing test-only source is reported and skipped.
-    """
+    """Every (set, source, batch-norm mode) a fold predicts, with its pixel count as its cost."""
     found = find_sources(roots)
     fold = fold_for(held_out, loso)
     jobs, skipped = [], []
@@ -99,12 +84,7 @@ def assign(jobs: list[dict], shards: int) -> list[list[dict]]:
 def run(deim_root: Path, config: Path, checkpoint: Path, roots: list[Path], held_out: str, out_dir: Path,
         loso=None, val_fraction: float = 0.15, seed: int = 0, device: str = "cuda", adapt: bool = True,
         limit: int | None = None, shard: int = 0, shards: int = 1) -> dict:
-    """Predict this shard's share of the fold's image sets.
-
-    With ``shards`` > 1, one process per GPU runs with its own ``shard`` and writes
-    ``PREDICT_LOG.shard<i>.json``; ``merge_logs`` joins them. ``limit`` keeps only the
-    first images of each set; used by the pipeline probe, never for results.
-    """
+    """Predict this shard's share of the fold's image sets."""
     jobs, skipped = jobs_for(roots, held_out, loso, val_fraction, seed, adapt)
     mine = assign(jobs, shards)[shard]
     found = find_sources(roots)
@@ -153,11 +133,14 @@ def run_scaled(deim_root: Path, config: Path, checkpoint: Path, roots: list[Path
         images = store.coco()["images"]
         cal = calibrate(det, store, images, ref)
         log["calibration"][f"{j['split']}/{j['key']}"] = cal
-        print(f"{j['split']}/{j['key']}: factor {cal['factor']:.4f} flagged {cal['flagged']}, {time.time() - t0:.0f} s", flush=True)
+        print(
+            f"{j['split']}/{j['key']}: factor {cal['factor']:.4f} flagged {cal['flagged']}, {time.time() - t0:.0f} s",
+            flush=True)
         if cal["factor"] != 1.0:
             f = cal["factor"]
             rows = ({**r, "scale": f} for r in _rows_scaled(det, store, images, f))
-            log["files"][f"{j['split']}_scaled/{j['key']}.jsonl.gz"] = _write(out_dir / f"{j['split']}_scaled" / f"{j['key']}.jsonl.gz", rows)
+            log["files"][f"{j['split']}_scaled/{j['key']}.jsonl.gz"] = _write(
+                out_dir / f"{j['split']}_scaled" / f"{j['key']}.jsonl.gz", rows)
     log["seconds"] = round(time.time() - t0)
     name = "SCALE_LOG.json" if shards == 1 else f"SCALE_LOG.shard{shard}.json"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -203,7 +186,10 @@ def main(argv=None) -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--shards", type=int, default=1)
-    ap.add_argument("--scale-calibrate", action="store_true", help="change C: calibrate and re-predict the test sources")
+    ap.add_argument(
+        "--scale-calibrate",
+        action="store_true",
+        help="change C: calibrate and re-predict the test sources")
     ap.add_argument("--val-pred", type=Path, help="with --scale-calibrate: the fold's validation predictions")
     ap.add_argument("--wbc-threshold", type=float, help="with --scale-calibrate: the fold's white blood cell threshold")
     a = ap.parse_args(argv)

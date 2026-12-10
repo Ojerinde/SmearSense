@@ -1,14 +1,4 @@
-"""NM-AIST Tanzania (Lufyagila et al., Data in Brief 2024): image folders only.
-
-Facts read from the archives and the paper:
-
-* ``Thick_Infected/*.jpg`` (1,139) and ``Thick_Uninfected/*.jpg`` (1,071); no boxes.
-* The folder states whether the smear came from an infected or uninfected patient
-  (75 patients, about 50 images each). A field from an infected smear may hold no
-  parasite, so the folder is stored as ``smear_status`` and not as a field label.
-* No patient identifier is published, so results on this source are reported per
-  image, and slide-level metrics are not computed.
-"""
+"""NM-AIST Tanzania (Lufyagila et al., Data in Brief 2024): image folders only."""
 from __future__ import annotations
 
 from pathlib import Path

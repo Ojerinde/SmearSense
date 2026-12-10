@@ -2,8 +2,6 @@
 
     python tools/summarize_v2.py --v1 build/scores_kaggle/scores --rule-v2 build/scores_v1model-v2rule/scores \
         --scaled build/scores_v1-scaled/scores --scale-logs build/scale_out/*/fold-*/SCALE_LOG.json
-
-Prints markdown: change A on the v1 models, the factors change C chose, and change C on NM-AIST.
 """
 from __future__ import annotations
 
@@ -70,9 +68,10 @@ def main(argv=None) -> None:
         for key, c in log["calibration"].items():
             p1 = c["probe"]["1.0000"]
             pf = c["probe"][f"{c['factor']:.4f}"]
-            rows.append((f"Trained without {name}", [key.split("/")[1], f"{rng[0]:.0f} to {rng[1]:.0f}",
-                                                    f"{p1['white_cells']}, {p1['median_side_px']:.0f}",
-                                                    f"×{c['factor']:.3g}", f"{pf['white_cells']}, {pf['median_side_px']:.0f}"]))
+            cells = [key.split("/")[1], f"{rng[0]:.0f} to {rng[1]:.0f}",
+                     f"{p1['white_cells']}, {p1['median_side_px']:.0f}",
+                     f"×{c['factor']:.3g}", f"{pf['white_cells']}, {pf['median_side_px']:.0f}"]
+            rows.append((f"Trained without {name}", cells))
     print(table(rows, ["Model", "Source", "Validated white cell range (px)", "At ×1: cells, median px", "Factor",
                        "At factor: cells, median px"]))
 
@@ -85,8 +84,10 @@ def main(argv=None) -> None:
         ms = [res[r].get(metric) for r, _, _ in FOLDS]
         rows.append((label, [ci(m) for m in ms] + mean_range(ms)))
     ece = [res[r]["calibration"]["ece"] for r, _, _ in FOLDS]
-    rows.append(("Calibration error (ECE)", [f"{e:.2f}" for e in ece] + [f"{sum(ece) / 4:.2f}", f"{min(ece):.2f} to {max(ece):.2f}"]))
-    for metric, label in [("rate", "Referred to a microscopist"), ("missed_not_referred", "Infected, called negative, not referred")]:
+    rows.append(("Calibration error (ECE)", [f"{e:.2f}" for e in ece] +
+                 [f"{sum(ece) / 4:.2f}", f"{min(ece):.2f} to {max(ece):.2f}"]))
+    for metric, label in [("rate", "Referred to a microscopist"),
+                          ("missed_not_referred", "Infected, called negative, not referred")]:
         ms = [res[r]["referral"].get(metric) for r, _, _ in FOLDS]
         rows.append((label, [ci(m) for m in ms] + mean_range(ms)))
     print(table(rows, head))
