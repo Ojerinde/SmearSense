@@ -16,6 +16,7 @@ from pathlib import Path
 
 RUNS = __RUNS__  # fold run names, e.g. ["fold-shaka-tanzania", ...]
 RULE = "__RULE__"  # slide decision: v1, or v2 (docs/PROTOCOL_V2.md)
+SCALED = __SCALED__  # change C: use the scale notebooks' <split>_scaled predictions where a source was rescaled
 
 
 def locate_package() -> Path:
@@ -49,9 +50,17 @@ for run in RUNS:
         print(f"{run}: no predictions attached", flush=True)
         continue
     pred = Path(hits[0]).parent
-    name = f"{run}.json" if RULE == "v1" else f"{run}.{RULE}.json"
+    name = run + ("" if RULE == "v1" else f".{RULE}") + (".scaled" if SCALED else "") + ".json"
+    extra = []
+    if SCALED:
+        logs = sorted(glob.glob(f"/kaggle/input/**/{run}/SCALE_LOG.json", recursive=True))
+        if not logs:
+            failed.append(run)
+            print(f"{run}: no scale calibration attached", flush=True)
+            continue
+        extra = ["--scaled", str(Path(logs[0]).parent)]
     code = subprocess.call([sys.executable, "-m", "smearsense.score", "--pred", str(pred), "--rule", RULE,
-                            "--roots", "/kaggle/input", "--out", str(out / name)], cwd=str(code_root))
+                            "--roots", "/kaggle/input", "--out", str(out / name), *extra], cwd=str(code_root))
     if code:
         failed.append(run)
     print(json.dumps({"run": run, "predictions": str(pred), "exit_code": code}), flush=True)

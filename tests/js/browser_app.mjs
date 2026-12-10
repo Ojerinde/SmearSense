@@ -57,12 +57,27 @@ await page.goto(url, { waitUntil: "load" });
 await page.waitForFunction(() => !document.getElementById("slide").classList.contains("hidden"), { timeout: 600000 });
 const info = await page.evaluate(() => ({ isolated: window.crossOriginIsolated, threads: window.ort.env.wasm.numThreads,
   backend: document.getElementById("aboutBtn") && window.__backend }));
+process.stderr.write(`loaded: ${JSON.stringify(info)}
+`);
 const times = [];
 for (let i = 0; i < N; i++) {
   const t0 = Date.now();
   await page.click("#sampleBtn");
-  await page.waitForFunction((k) => JSON.parse(localStorage.getItem("smearsense-slide-v1") || "{\"fields\":[]}").fields.length >= k,
-    { timeout: 900000 }, i + 1);
+  // Poll rather than block, so a stall shows where the app stopped and what the console said.
+  for (;;) {
+    const st = await page.evaluate(() => ({
+      n: JSON.parse(localStorage.getItem("smearsense-slide-v1") || "{\"fields\":[]}").fields.length,
+      busy: document.getElementById("busyText")?.textContent || "" }));
+    if (st.n >= i + 1) break;
+    const waited = (Date.now() - t0) / 1000;
+    process.stderr.write(`field ${i + 1}: ${waited.toFixed(0)} s, ${st.busy}
+`);
+    if (waited > 900) {
+      console.log(JSON.stringify({ url, ...info, stalled: st, logs }, null, 1));
+      await browser.close(); edge.kill(); server.close(); process.exit(1);
+    }
+    await new Promise((r) => setTimeout(r, 15000));
+  }
   times.push((Date.now() - t0) / 1000);
 }
 const result = await page.evaluate(() => ({

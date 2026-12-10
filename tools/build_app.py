@@ -33,8 +33,9 @@ NAMES = {"colombia_ins": ("Colombia", "哥伦比亚"), "lacuna_ghana": ("Ghana",
          "shaka_tanzania": ("Tanzania (Mkapa)", "坦桑尼亚（Mkapa）"), "nmaist_tanzania": ("Tanzania (NM-AIST)", "坦桑尼亚（NM-AIST）"),
          "bowen_nigeria": ("Nigeria (Bowen)", "尼日利亚（Bowen）"), "lacuna_uganda": ("Uganda", "乌干达")}
 ARMS = [("v1", "First model, first rule", "初版模型，初版规则"),
-        ("v1model-v2rule", "First model, blank-limit rule", "初版模型，空白限规则"),
-        ("v2", "MixStyle model, blank-limit rule", "MixStyle 模型，空白限规则")]
+        ("v1model-v2rule", "First model, blank-limit rule (not adopted)", "初版模型，空白限规则（未采用）"),
+        ("v1-scaled", "First model, first rule, white cell scale calibration", "初版模型，初版规则，白细胞尺度校准"),
+        ("v2-scaled", "MixStyle model, first rule, white cell scale calibration", "MixStyle 模型，初版规则，白细胞尺度校准")]
 
 
 def sha256(path: Path) -> str:
@@ -93,12 +94,18 @@ def results_json(score_dirs: list[Path]) -> dict:
         for f in sorted(d.glob("fold-*.json")):
             rep = json.loads(f.read_text())
             name = f.name[:-len(".json")]
-            if rep.get("rule", "v1") == "v1":
-                arm, run = "v1", name
-            elif name.endswith("-v2.v2"):
-                arm, run = "v2", name[:-len("-v2.v2")]
+            scaled = name.endswith(".scaled")
+            name = name[:-len(".scaled")] if scaled else name
+            v2model = name.split(".")[0].endswith("-v2")
+            run = name.split(".")[0][:-len("-v2")] if v2model else name.split(".")[0]
+            if rep.get("rule", "v1") == "v2":
+                if v2model or scaled:
+                    continue  # rule v2 was not adopted; only its first comparison is shown
+                arm = "v1model-v2rule"
             else:
-                arm, run = "v1model-v2rule", name[:-len(".v2")]
+                arm = ("v2" if v2model else "v1") + ("-scaled" if scaled else "")
+                if arm == "v2":
+                    continue
             found.setdefault(arm, {})[run] = rep
     sets = []
     for held in ("nlm_bangladesh", "colombia_ins"):
@@ -108,7 +115,7 @@ def results_json(score_dirs: list[Path]) -> dict:
             rep = found.get(arm, {}).get(run, {}).get("results", {}).get(f"test/{held}")
             if rep is None:
                 continue
-            if arm != "v1":
+            if arm != "v1" or counts is None:
                 counts = (rep["negative_groups"], rep["positive_groups"])
             rows.append({"arm": en, "arm_zh": zh, "sensitivity": _v(rep, "sensitivity"),
                          "specificity": _v(rep, "specificity"), "auc": _v(rep, "auc")})

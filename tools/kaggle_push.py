@@ -181,7 +181,8 @@ def run_of(notebook: str) -> str:
     return run.removesuffix("-resume")
 
 
-def push_score(user: str, notebooks: list[str], sources: list[str], rule: str = "v1", tag: str = "") -> None:
+def push_score(user: str, notebooks: list[str], sources: list[str], rule: str = "v1", tag: str = "",
+               scaled: bool = False) -> None:
     """CPU notebook that scores finished folds; it attaches their outputs and the builds
     (for the labels), so the scores come from the same environment for every fold."""
     if not notebooks:
@@ -192,14 +193,15 @@ def push_score(user: str, notebooks: list[str], sources: list[str], rule: str = 
     d = STAGE / slug_
     d.mkdir(parents=True, exist_ok=True)
     runs = [run_of(n) for n in notebooks]
-    script = (ROOT / "kaggle" / "score_folds.py").read_text().replace("__RUNS__", repr(runs)).replace("__RULE__", rule)
+    script = (ROOT / "kaggle" / "score_folds.py").read_text().replace("__RUNS__", repr(runs)).replace("__RULE__", rule).replace("__SCALED__", repr(scaled))
     (d / "score_folds.py").write_text(script)
     meta = {
         "id": f"{user}/{slug_}", "title": slug_, "code_file": "score_folds.py",
         "language": "python", "kernel_type": "script", "is_private": "true",
         "enable_gpu": "false", "enable_internet": "true",
         "dataset_sources": [f"{user}/smearsense-code"], "competition_sources": [],
-        "kernel_sources": [f"{user}/{slug(k)}" for k in sources] + [f"{user}/{n.split('/')[-1]}" for n in notebooks],
+        "kernel_sources": [f"{user}/{slug(k)}" for k in sources] + [f"{user}/{n.split('/')[-1]}" for n in notebooks]
+                          + ([f"{user}/smearsense-scale-{r}" for r in runs] if scaled else []),
         "model_sources": [],
     }
     (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=1))
@@ -261,6 +263,7 @@ def main() -> None:
     ap.add_argument("--recipe", choices=["v1", "v2"], default="v1")
     ap.add_argument("--rule", choices=["v1", "v2"], default="v1", help="score: slide decision rule")
     ap.add_argument("--tag", default="", help="score: notebook name suffix, smearsense-score-<tag>")
+    ap.add_argument("--scaled", action="store_true", help="score: use change C predictions from smearsense-scale-<run>")
     ap.add_argument("--from", dest="src", type=Path, help="resume-data: folder holding last.pth")
     a = ap.parse_intermixed_args()
     if shutil.which("kaggle"):
@@ -275,7 +278,7 @@ def main() -> None:
     elif a.action == "resume-data":
         push_resume_data(a.user, a.run, a.src, a.message)
     elif a.action == "score":
-        push_score(a.user, a.sources, (a.loso or S.loso_keys()) + a.test_only, a.rule, a.tag)
+        push_score(a.user, a.sources, (a.loso or S.loso_keys()) + a.test_only, a.rule, a.tag, a.scaled)
     elif a.action == "scale":
         for n in a.sources:
             push_scale(a.user, n, a.held_out, a.loso or S.loso_keys(), a.test_only)
