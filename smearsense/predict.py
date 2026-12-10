@@ -73,8 +73,18 @@ class Detector:
             out.extend({k: v.float().cpu() for k, v in r.items()} for r in self.post(raw, sizes))
         return out
 
-    def predict(self, img: Image.Image, score_floor: float = SCORE_FLOOR) -> dict:
-        """Detections in photograph coordinates: boxes (xyxy), scores and labels as numpy arrays."""
+    def predict(self, img: Image.Image, score_floor: float = SCORE_FLOOR, scale: float = 1.0) -> dict:
+        """Detections in photograph coordinates: boxes (xyxy), scores and labels as numpy arrays.
+
+        ``scale`` resizes the photograph before detection (site scale calibration,
+        smearsense/scale.py); boxes are mapped back to the original pixels.
+        """
+        if scale != 1.0:
+            src = img
+            img = img.resize((max(1, round(src.width * scale)), max(1, round(src.height * scale))), Image.LANCZOS)
+            p = self.predict(img, score_floor)
+            p["boxes"] = p["boxes"] / np.array([img.width / src.width, img.height / src.height] * 2, np.float32)
+            return p
         w, h = img.size
         windows = grid(w, h, TILE, OVERLAP)
         results = self._run([_tensor(img.crop((x, y, x + tw, y + th))) for x, y, tw, th in windows])

@@ -132,6 +132,47 @@ def run(deim_root: Path, config: Path, checkpoint: Path, roots: list[Path], held
     return log
 
 
+def run_scaled(deim_root: Path, config: Path, checkpoint: Path, roots: list[Path], held_out: str, out_dir: Path,
+               val_pred: Path, t_wbc: float, loso=None, device: str = "cuda", shard: int = 0, shards: int = 1) -> dict:
+    """Change C (docs/PROTOCOL_V2.md section 7): calibrate each test source's scale and predict it again
+    when the factor is not 1, into ``<split>_scaled/<key>.jsonl.gz``. Sources kept at factor 1 keep
+    their original predictions; the log records every calibration."""
+    from .scale import calibrate, reference
+
+    jobs, skipped = jobs_for(roots, held_out, loso, adapt=False)
+    jobs = [j for j in jobs if j["split"] != "val"]
+    mine = assign(jobs, shards)[shard]
+    found = find_sources(roots)
+    ref = reference(val_pred, t_wbc)
+    det = Detector(deim_root, config, checkpoint, device)
+    log = {"held_out": held_out, "checkpoint": str(checkpoint), "reference": ref, "calibration": {}, "files": {},
+           "skipped": skipped, "shard": shard, "shards": shards}
+    t0 = time.time()
+    for j in mine:
+        store = SourceStore(found[j["key"]])
+        images = store.coco()["images"]
+        cal = calibrate(det, store, images, ref)
+        log["calibration"][f"{j['split']}/{j['key']}"] = cal
+        print(f"{j['split']}/{j['key']}: factor {cal['factor']:.4f} flagged {cal['flagged']}, {time.time() - t0:.0f} s", flush=True)
+        if cal["factor"] != 1.0:
+            f = cal["factor"]
+            rows = ({**r, "scale": f} for r in _rows_scaled(det, store, images, f))
+            log["files"][f"{j['split']}_scaled/{j['key']}.jsonl.gz"] = _write(out_dir / f"{j['split']}_scaled" / f"{j['key']}.jsonl.gz", rows)
+    log["seconds"] = round(time.time() - t0)
+    name = "SCALE_LOG.json" if shards == 1 else f"SCALE_LOG.shard{shard}.json"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / name).write_text(json.dumps(log, indent=1))
+    return log
+
+
+def _rows_scaled(det: Detector, store: SourceStore, images: list[dict], factor: float):
+    for im in images:
+        p = det.predict(store.load(im["file_name"]), scale=factor)
+        yield {"image_id": im["id"], "file_name": im["file_name"],
+               "boxes": [[round(float(v), 1) for v in b] for b in p["boxes"]],
+               "scores": [round(float(s), 4) for s in p["scores"]], "labels": p["labels"].tolist()}
+
+
 def merge_logs(out_dir: Path) -> dict:
     """Join the per-shard logs into PREDICT_LOG.json."""
     parts = [json.loads(p.read_text()) for p in sorted(out_dir.glob("PREDICT_LOG.shard*.json"))]
@@ -162,7 +203,16 @@ def main(argv=None) -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--shards", type=int, default=1)
+    ap.add_argument("--scale-calibrate", action="store_true", help="change C: calibrate and re-predict the test sources")
+    ap.add_argument("--val-pred", type=Path, help="with --scale-calibrate: the fold's validation predictions")
+    ap.add_argument("--wbc-threshold", type=float, help="with --scale-calibrate: the fold's white blood cell threshold")
     a = ap.parse_args(argv)
+    if a.scale_calibrate:
+        if a.val_pred is None or a.wbc_threshold is None:
+            raise SystemExit("--scale-calibrate needs --val-pred and --wbc-threshold")
+        run_scaled(a.deim, a.config, a.checkpoint, a.roots, a.held_out, a.out, a.val_pred, a.wbc_threshold, a.loso,
+                   device=a.device, shard=a.shard, shards=a.shards)
+        return
     run(a.deim, a.config, a.checkpoint, a.roots, a.held_out, a.out, a.loso, seed=a.seed, device=a.device,
         adapt=not a.no_adapt, limit=a.limit, shard=a.shard, shards=a.shards)
 

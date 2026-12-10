@@ -515,7 +515,20 @@ def score_source(key: str, coco: dict, preds: dict[int, dict], th: dict, labelle
     return rep
 
 
-def score_fold(pred_dir: Path, roots: list[Path], out: Path, rule: str = "v1") -> dict:
+def validation_thresholds(pred_dir: Path, roots: list[Path]) -> dict:
+    """Parasite and white blood cell score thresholds (F1 on the fold's validation predictions)."""
+    found = find_sources(roots)
+    rows = []
+    for f in sorted((Path(pred_dir) / "val").glob("*.jsonl.gz")):
+        coco = labels(found[f.name.split(".")[0]])
+        preds = read_predictions(f)
+        rows += image_table([im for im in coco["images"] if im["id"] in preds], preds, ground_truth(coco))
+    return {"parasite": best_threshold(rows, 0), "wbc": best_threshold(rows, 1)}
+
+
+def score_fold(pred_dir: Path, roots: list[Path], out: Path, rule: str = "v1", scaled: Path | None = None) -> dict:
+    """``scaled`` (change C): a folder of ``<split>_scaled`` predictions; a source found there is
+    scored from its scale-calibrated predictions, any other from the originals."""
     if rule not in RULES:
         raise ValueError(f"rule must be one of {RULES}")
     found = find_sources(roots)
@@ -544,10 +557,14 @@ def score_fold(pred_dir: Path, roots: list[Path], out: Path, rule: str = "v1") -
             th.update(fit_referral(val_groups, th))
     report = {"rule": rule, "thresholds_from_validation": th, "validation_sources": sorted(val_rows), "results": {}}
     # 2. apply unchanged to the held-out and test-only sources
-    splits = ("test", "test_only") if rule == "v2" else ("test", "test_bnadapt", "test_only", "test_only_bnadapt")
+    splits = ("test", "test_only") if (rule == "v2" or scaled) else ("test", "test_bnadapt", "test_only", "test_only_bnadapt")
+    report["scaled_sources"] = []
     for split in splits:
         for f in sorted((pred_dir / split).glob("*.jsonl.gz")) if (pred_dir / split).exists() else []:
             key = f.name.split(".")[0]
+            if scaled is not None and (Path(scaled) / f"{split}_scaled" / f.name).exists():
+                f = Path(scaled) / f"{split}_scaled" / f.name
+                report["scaled_sources"].append(f"{split}/{key}")
             coco = labels(found[key])
             labelled = S.get(key).labels.startswith("box")
             report["results"][f"{split}/{key}"] = score_source(key, coco, read_predictions(f), th, labelled)
@@ -562,8 +579,9 @@ def main(argv=None) -> None:
     ap.add_argument("--roots", type=Path, nargs="+", required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--rule", choices=RULES, default="v1", help="slide decision: v1, or v2 (docs/PROTOCOL_V2.md)")
+    ap.add_argument("--scaled", type=Path, help="folder holding <split>_scaled predictions (change C)")
     a = ap.parse_args(argv)
-    rep = score_fold(a.pred, a.roots, a.out, a.rule)
+    rep = score_fold(a.pred, a.roots, a.out, a.rule, a.scaled)
     print(json.dumps(rep["thresholds_from_validation"]))
     for k, v in rep["results"].items():
         print(k, {m: v[m] for m in ("sensitivity", "specificity", "auc", "density_within_25pct", "referral") if m in v})

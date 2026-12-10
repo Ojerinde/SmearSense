@@ -151,3 +151,39 @@ def test_v2_call_is_the_blank_tail_test():
     # overdispersion raises the count needed
     thd = {"rule": "v2", "blank": {"rate_per_wbc": 0.01, "dispersion": 3.0}}
     assert not SC.unit_call({"pred_par": 6, "pred_wbc": 200}, thd)
+
+
+# ------------------------------------------------------------------ change C: site scale calibration
+
+
+def test_scale_choice_keeps_in_range_sites_and_rescales_others():
+    from smearsense.scale import choose
+    ref = {"range_px": [80.0, 136.0], "target_px": (80 * 136) ** 0.5}
+    # in range at full size: unchanged, even if another factor lies closer to the target
+    assert choose({1.0: (50, 130.0), 0.7071: (50, 104.0)}, ref) == (1.0, False)
+    # five times too large: the factor whose cells come out nearest the target
+    stats = {1.0: (40, 520.0), 0.5: (40, 250.0), 0.25: (30, 125.0), 0.1768: (25, 96.0), 0.125: (10, 70.0)}
+    assert choose(stats, ref) == (0.1768, False)
+    # too few white cells anywhere: unchanged and flagged
+    assert choose({1.0: (3, 400.0), 0.5: (5, 200.0)}, ref) == (1.0, True)
+
+
+def test_scale_reference_from_validation_predictions(tmp_path):
+    import gzip, json
+    from smearsense.scale import reference
+    for key, side in (("a", 80), ("b", 125)):
+        with gzip.open(tmp_path / f"{key}.jsonl.gz", "wt") as f:
+            f.write(json.dumps({"image_id": 1, "boxes": [[0, 0, side, side], [0, 0, 10, 10]], "scores": [0.9, 0.9], "labels": [1, 0]}) + "\n")
+    r = reference(tmp_path, 0.5)
+    assert r["range_px"] == [80.0, 125.0] and abs(r["target_px"] - 100.0) < 1e-9
+
+
+def test_scaled_prediction_maps_boxes_back():
+    import torch
+    from PIL import Image
+    from smearsense.predict import Detector
+    det = object.__new__(Detector)
+    det._run = lambda tiles: [{"boxes": torch.tensor([[100.0, 100.0, 200.0, 200.0]]), "scores": torch.tensor([0.9]),
+                               "labels": torch.tensor([1])} for _ in tiles]
+    p = det.predict(Image.new("RGB", (1280, 1280)), scale=0.5)  # resized to one 640 px tile
+    assert np.allclose(p["boxes"], [[200, 200, 400, 400]])

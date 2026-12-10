@@ -8,6 +8,7 @@ need a phone-verified account.
     python tools/kaggle_push.py deps   --user <name> --deim <DEIM repo> --ckpt <COCO checkpoint>
     python tools/kaggle_push.py build  --user <name> shaka_tanzania colombia_ins ...
     python tools/kaggle_push.py train  --user <name> --held-out colombia_ins --loso a b c d [--recipe v2] [--samples N] [--epochs N]
+    python tools/kaggle_push.py scale  --user <name> smearsense-train-fold-x --held-out x --loso a b c d
     python tools/kaggle_push.py status --user <name>
     python tools/kaggle_push.py resume-data --user <name> --run fold-x --from <folder with last.pth>
     python tools/kaggle_push.py score  --user <name> smearsense-train-fold-a ... [--rule v2 --tag v1rule-v2]
@@ -205,6 +206,25 @@ def push_score(user: str, notebooks: list[str], sources: list[str], rule: str = 
     print(kaggle("kernels", "push", "-p", str(d)))
 
 
+def push_scale(user: str, notebook: str, held_out: str, loso: list[str], test_only: list[str]) -> None:
+    """CPU notebook for change C on one finished fold: <user>/smearsense-scale-<run>."""
+    run = run_of(notebook)
+    slug_ = "smearsense-scale-" + run
+    d = STAGE / slug_
+    d.mkdir(parents=True, exist_ok=True)
+    script = (ROOT / "kaggle" / "scale_fold.py").read_text()
+    for k, v in {"__RUN__": run, "__HELD_OUT__": held_out, "__LOSO__": repr(list(loso))}.items():
+        script = script.replace(k, v)
+    (d / "scale_fold.py").write_text(script)
+    meta = {"id": f"{user}/{slug_}", "title": slug_, "code_file": "scale_fold.py", "language": "python",
+            "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true",
+            "dataset_sources": [f"{user}/smearsense-code", f"{user}/smearsense-deps"], "competition_sources": [],
+            "kernel_sources": [f"{user}/{slug(k)}" for k in [*loso, *test_only]] + [f"{user}/{notebook}"],
+            "model_sources": []}
+    (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=1))
+    print(kaggle("kernels", "push", "-p", str(d)))
+
+
 def push_build(user: str, key: str) -> None:
     S.get(key)  # fail early on a wrong key
     d = STAGE / slug(key)
@@ -224,7 +244,7 @@ def push_build(user: str, key: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["code", "deps", "build", "train", "status", "resume-data", "score"])
+    ap.add_argument("action", choices=["code", "deps", "build", "train", "status", "resume-data", "score", "scale"])
     ap.add_argument("sources", nargs="*")
     ap.add_argument("--user", required=True)
     ap.add_argument("-m", "--message", default="update")
@@ -256,6 +276,9 @@ def main() -> None:
         push_resume_data(a.user, a.run, a.src, a.message)
     elif a.action == "score":
         push_score(a.user, a.sources, (a.loso or S.loso_keys()) + a.test_only, a.rule, a.tag)
+    elif a.action == "scale":
+        for n in a.sources:
+            push_scale(a.user, n, a.held_out, a.loso or S.loso_keys(), a.test_only)
     elif a.action == "build":
         for k in a.sources or S.loso_keys() + S.test_keys():
             push_build(a.user, k)
