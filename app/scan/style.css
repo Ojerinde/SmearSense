@@ -39,7 +39,13 @@ main .ghost { border-color: var(--line); color: var(--muted); }
 .stats span { font-size: .75rem; color: var(--muted); }
 .progress { font-size: .8rem; color: var(--muted); }
 .fieldcard { display: flex; gap: .8rem; align-items: flex-start; }
-.fieldcard img { width: 42%; max-width: 220px; border-radius: 8px; background: #000; }
+.fieldcard .thumb { position: relative; width: 42%; max-width: 220px; flex: none; }
+.fieldcard .thumb img { display: block; width: 100%; border-radius: 8px; background: #000; }
+.fieldcard .thumb svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.thumb rect { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.thumb rect.par { stroke: #d7263d; } .thumb rect.wbc { stroke: var(--blue); }
+.calib { color: var(--muted); }
+button.link { background: none; border: 0; padding: 0; color: var(--teal2); text-decoration: underline; font: inherit; cursor: pointer; }
 .fieldcard > div { display: grid; gap: .3rem; font-size: .9rem; }
 .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; border: 2px solid; vertical-align: -1px; margin-right: .2rem; }
 .dot.par { border-color: #d7263d; } .dot.wbc { border-color: var(--blue); }

@@ -1,12 +1,12 @@
 // SmearSense scan: the phone app. Everything runs on the phone; no image leaves it.
 import { decide, WHO_WBC_COUNT } from "./decision.js";
 import { Detector, PARASITE, WBC } from "./detector.js";
+import { choose, statsOf, factorOf, N_FACTORS, MIN_WBC, PROBE_FIELDS } from "./scale.js";
 
 const WHO_NEGATIVE_FIELDS = 100; // WHO, as stated by CDC DPDx: at least 100 fields before calling a thick film negative
 const THUMB = 360;
-const SCALE_TOLERANCE = 1.25; // a field may lie 25% beyond the white cell sizes validated before it is rescaled
-const MIN_WBC_FOR_SCALE = 3;
-const STORE = "smearsense-slide-v1";
+const STORE = "smearsense-slide-v2"; // v2: fields keep their boxes per scale factor
+const SCALE_STORE = "smearsense-scale-v1"; // calibration of this phone and microscope, kept across slides
 
 const T = {
   en: {
@@ -29,7 +29,12 @@ const T = {
     sampleNote: "Sample fields come from public datasets the app was never trained on.",
     remove: "Remove", field: "Field",
     noWbc: "No white cells found: check that this is a thick film at 100x oil and in focus.",
-    rescaled: (r) => `Resized ×${r} to the white cell size the model was validated on.`,
+    rescaled: (r) => `Read at ×${r} of the photo's size.`,
+    calibrating: (n, need) => `Calibrating to this microscope from white cell size: ${n} of ${need} white cells measured. Each field is read at nine sizes until then.`,
+    calibrated: (r, px) => `Calibrated to this microscope: fields are read at ×${r} (white cells ${px} px, as validated).`,
+    calibratedSame: (px) => `Calibrated to this microscope: no resizing needed (white cells ${px} px, as validated).`,
+    calibrationFailed: (n) => `White cells could not be measured in ${n} fields, so the size could not be calibrated. Check that this is a thick film at 100x oil and in focus.`,
+    recalibrate: "Recalibrate (new microscope or zoom)",
   },
   zh: {
     prototype: "研究原型", about: "说明", loading: "正在本机加载模型",
@@ -51,7 +56,12 @@ const T = {
     sampleNote: "示例视野来自模型从未训练过的公开数据集。",
     remove: "删除", field: "视野",
     noWbc: "未发现白细胞：请确认为 100 倍油镜下对焦清晰的厚血膜。",
-    rescaled: (r) => `已按模型验证时的白细胞大小缩放 ×${r}。`,
+    rescaled: (r) => `按照片尺寸的 ×${r} 读取。`,
+    calibrating: (n, need) => `正在根据白细胞大小校准此显微镜：已测量 ${n}/${need} 个白细胞。校准完成前，每个视野按九种尺寸读取。`,
+    calibrated: (r, px) => `已校准此显微镜：视野按 ×${r} 读取（白细胞 ${px} 像素，与验证一致）。`,
+    calibratedSame: (px) => `已校准此显微镜：无需缩放（白细胞 ${px} 像素，与验证一致）。`,
+    calibrationFailed: (n) => `${n} 个视野中无法测量白细胞，尺寸无法校准。请确认为 100 倍油镜下对焦清晰的厚血膜。`,
+    recalibrate: "重新校准（更换显微镜或变焦）",
   },
 };
 
@@ -68,6 +78,7 @@ function applyLang() {
 
 let model, detector;
 let slide = load();
+let scale = null; // set in main(), once the model (and its validated white cell sizes) is known
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORE)) || fresh(); } catch { return fresh(); }
@@ -75,6 +86,30 @@ function load() {
 function fresh() { return { id: "", fields: [] }; }
 function save() {
   try { localStorage.setItem(STORE, JSON.stringify(slide)); } catch { /* storage full: the slide still works this session */ }
+}
+
+// Calibration: k is the locked factor index (null while probing); sides[k] pools the white cell
+// sides at factor k over the probe fields. It is tied to the model, whose validation fixed the range.
+function freshScale() { return { model: model.onnx_sha256, k: null, flagged: false, fields: 0, sides: {} }; }
+function loadScale() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SCALE_STORE));
+    if (s && s.model === model.onnx_sha256) return s;
+  } catch { /* fall through */ }
+  return freshScale();
+}
+function saveScale() {
+  try { localStorage.setItem(SCALE_STORE, JSON.stringify(scale)); } catch { /* storage full */ }
+}
+function useFactor(field, k) {
+  const r = field.byFactor?.[k];
+  if (!r) return;
+  Object.assign(field, { k, rescaled: Number(factorOf(k).toFixed(3)), nPar: r.nPar, nWbc: r.nWbc, boxes: r.boxes });
+}
+// The factor current fields are counted at: the locked one, or while probing the rule's
+// provisional choice on the cells measured so far.
+function currentK() {
+  return scale.k ?? choose(statsOf(scale.sides), model.wbc_scale)[0];
 }
 
 function totals() {
@@ -120,13 +155,18 @@ function render() {
     }
     $("why").textContent = tr("why", par, n, d.cutoff_count.toFixed(1), Math.round(100 * d.confidence));
   }
+  $("calib").textContent = calibrationText();
   const list = $("fieldsList");
   list.replaceChildren(...slide.fields.map((f, i) => {
     const card = document.createElement("div");
     card.className = "card fieldcard";
-    const img = document.createElement("img");
-    img.src = f.thumb;
-    img.alt = `${tr("field")} ${i + 1}`;
+    const img = document.createElement("div");
+    img.className = "thumb";
+    img.innerHTML = `<img src="${f.thumb}" alt="${tr("field")} ${i + 1}"><svg viewBox="0 0 ${f.tw} ${f.th}" aria-hidden="true">${
+      (f.boxes || []).map(([l, x1, y1, x2, y2]) => {
+        const pad = l === PARASITE ? 3 : 0; // parasites are small at thumbnail scale
+        return `<rect class="${l === PARASITE ? "par" : "wbc"}" x="${x1 - pad}" y="${y1 - pad}" width="${x2 - x1 + 2 * pad}" height="${y2 - y1 + 2 * pad}"/>`;
+      }).join("")}</svg>`;
     const info = document.createElement("div");
     info.innerHTML = `<b>${tr("field")} ${i + 1}</b><span class="muted small">${escapeHtml(f.name)}</span>
       <span><i class="dot par"></i>${f.nPar} ${tr("parasites")} &nbsp; <i class="dot wbc"></i>${f.nWbc} ${tr("wbcs")}</span>
@@ -146,25 +186,49 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-function thumbnail(bitmap, dets) {
+function calibrationText() {
+  if (!scale) return "";
+  const st = statsOf(scale.sides);
+  if (scale.k == null) return tr("calibrating", Math.max(0, ...Object.values(st).map(([n]) => n)), MIN_WBC);
+  if (scale.flagged) return tr("calibrationFailed", scale.fields);
+  const px = Math.round(st[scale.k]?.[1] || 0);
+  return scale.k === 0 ? tr("calibratedSame", px) : tr("calibrated", factorOf(scale.k).toFixed(2), px);
+}
+
+// The photo, shrunk for the field list; boxes are drawn over it at render time, so a field read
+// during calibration shows the boxes of whichever factor the calibration settles on.
+function thumbnail(bitmap) {
   const s = Math.min(1, THUMB / Math.max(bitmap.width, bitmap.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bitmap.width * s);
   c.height = Math.round(bitmap.height * s);
-  const ctx = c.getContext("2d");
-  ctx.drawImage(bitmap, 0, 0, c.width, c.height);
-  ctx.lineWidth = 2;
-  for (const d of dets) {
-    ctx.strokeStyle = d.label === PARASITE ? "#d7263d" : "#1b6ca8";
-    const [x1, y1, x2, y2] = d.box.map((v) => v * s);
-    const pad = d.label === PARASITE ? 3 : 0; // parasites are small at thumbnail scale
-    ctx.strokeRect(x1 - pad, y1 - pad, x2 - x1 + 2 * pad, y2 - y1 + 2 * pad);
+  c.getContext("2d").drawImage(bitmap, 0, 0, c.width, c.height);
+  return { thumb: c.toDataURL("image/jpeg", 0.7), tw: c.width, th: c.height, s };
+}
+
+// Detections at factor f, summarised: counts, white cell sides in the pixels the detector saw
+// (as smearsense/scale.py measures them), and boxes in thumbnail pixels.
+async function readAt(bitmap, k, s, onTile) {
+  const f = factorOf(k);
+  const img = k === 0 ? bitmap : await createImageBitmap(bitmap, {
+    resizeWidth: Math.max(1, Math.round(bitmap.width * f)), resizeHeight: Math.max(1, Math.round(bitmap.height * f)),
+    resizeQuality: "high" });
+  try {
+    const dets = await detector.detect(img, model.thresholds, onTile);
+    const wbc = dets.filter((d) => d.label === WBC);
+    return {
+      nPar: dets.length - wbc.length, nWbc: wbc.length,
+      sides: wbc.map((d) => Math.sqrt((d.box[2] - d.box[0]) * (d.box[3] - d.box[1]))),
+      boxes: dets.map((d) => [d.label, ...d.box.map((v) => Math.round((10 * v * s) / f) / 10)]),
+    };
+  } finally {
+    if (k !== 0) img.close();
   }
-  return c.toDataURL("image/jpeg", 0.7);
 }
 
 async function readField(blob, name) {
   $("busy").classList.remove("hidden");
+  $("notice").classList.add("hidden");
   $("tileBar").style.width = "0%";
   try {
     let bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
@@ -172,35 +236,40 @@ async function readField(blob, name) {
       $("tileBar").style.width = `${Math.round(100 * p)}%`;
       $("busyText").textContent = tr("tile", Math.round(100 * p));
     };
-    let dets = await detector.detect(bitmap, model.thresholds, progress);
-    // Scale check: the white cells of this photo against the sizes the model was validated on.
-    let rescaled = 1;
-    const sides = dets.filter((d) => d.label === WBC).map((d) => Math.sqrt((d.box[2] - d.box[0]) * (d.box[3] - d.box[1]))).sort((a, b) => a - b);
-    const [lo, hi] = model.wbc_scale.range_px;
-    if (sides.length >= MIN_WBC_FOR_SCALE) {
-      const med = sides[Math.floor(sides.length / 2)];
-      if (med < lo / SCALE_TOLERANCE || med > hi * SCALE_TOLERANCE) {
-        rescaled = Math.sqrt(lo * hi) / med; // to the middle of the validated range
-        const w = Math.round(bitmap.width * rescaled), h = Math.round(bitmap.height * rescaled);
-        const resized = await createImageBitmap(bitmap, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
-        bitmap.close();
-        bitmap = resized;
-        dets = await detector.detect(bitmap, model.thresholds, progress);
-      }
+    // Probing reads every factor; tile counts, and so time, scale with the factor squared.
+    const ks = scale.k == null ? [...Array(N_FACTORS).keys()] : [scale.k];
+    const weight = ks.map((k) => factorOf(k) ** 2), total = weight.reduce((a, b) => a + b, 0);
+    const { thumb, tw, th, s } = thumbnail(bitmap);
+    const byFactor = {};
+    let done = 0;
+    for (const [j, k] of ks.entries()) {
+      byFactor[k] = await readAt(bitmap, k, s, (p) => progress((done + p * weight[j]) / total));
+      done += weight[j];
     }
-    const field = {
-      name, width: bitmap.width, height: bitmap.height, rescaled: Number(rescaled.toFixed(3)),
-      nPar: dets.filter((d) => d.label === PARASITE).length,
-      nWbc: dets.filter((d) => d.label === WBC).length,
-      thumb: thumbnail(bitmap, dets),
-    };
-    bitmap.close();
+    const field = { name, width: bitmap.width, height: bitmap.height, thumb, tw, th, byFactor,
+      native: byFactor[0] ? { nPar: byFactor[0].nPar, nWbc: byFactor[0].nWbc } : null };
+    if (scale.k == null) {
+      for (const k of ks) (scale.sides[k] ||= []).push(...byFactor[k].sides);
+      scale.fields += 1;
+      const [k, flagged] = choose(statsOf(scale.sides), model.wbc_scale);
+      if (!flagged || scale.fields >= PROBE_FIELDS) Object.assign(scale, { k, flagged });
+      saveScale();
+    }
+    for (const r of Object.values(byFactor)) delete r.sides;
     slide.fields.push(field);
+    // Every field of the slide is counted at the same factor: the locked one, or the provisional one.
+    const k = currentK();
+    for (const f of slide.fields) {
+      useFactor(f, k);
+      if (scale.k != null) f.byFactor = { [scale.k]: f.byFactor?.[scale.k] }; // keep only what is used
+    }
+    bitmap.close();
     save();
     render();
   } catch (e) {
     console.error(e);
-    alert(`${tr("failed")} (${e.message})`);
+    $("notice").textContent = `${name}: ${tr("failed")} (${e.message})`;
+    $("notice").classList.remove("hidden");
   } finally {
     $("busy").classList.add("hidden");
   }
@@ -224,7 +293,10 @@ function exportReport() {
   const report = {
     app: "SmearSense scan", model: { version: model.version, onnx_sha256: model.onnx_sha256, recipe: model.recipe },
     slide: slide.id || null, created: new Date().toISOString(), backend: detector.backend,
-    fields: slide.fields.map(({ thumb, ...f }) => f), totals: { parasites: par, white_cells: wbc },
+    fields: slide.fields.map(({ thumb, tw, th, boxes, byFactor, ...f }) => f), totals: { parasites: par, white_cells: wbc },
+    calibration: { factor: scale.k == null ? null : factorOf(scale.k), flagged: scale.flagged, probe_fields: scale.fields,
+      white_cells: Object.fromEntries(Object.entries(statsOf(scale.sides)).map(([k, [n, m]]) => [factorOf(k).toFixed(4), { n, median_side_px: m }])),
+      validated_range_px: model.wbc_scale.range_px },
     decision: d, who_negative_fields: WHO_NEGATIVE_FIELDS, constants: {
       rule: model.rule, thresholds: model.thresholds, slide_cutoff: model.slide_cutoff, temperature: model.temperature,
       refer_below_confidence: model.refer_below_confidence },
@@ -242,9 +314,10 @@ function aboutHtml() {
   const en = `
     <p>The phone finds parasites and white blood cells in each photographed field with a detector trained on
     public thick-film datasets from ${m.trained_on.length} countries. Counts add up across the fields of the slide.</p>
-    <p><b>Scale.</b> Each field is checked against the white blood cell sizes the model was validated on
-    (${Math.round(m.wbc_scale.range_px[0])} to ${Math.round(m.wbc_scale.range_px[1])} px) and resized when it lies outside them,
-    because a different microscope or phone zoom changes the size of everything in the picture.</p>
+    <p><b>Scale.</b> A different microscope or phone zoom changes the size of everything in the picture. The app
+    calibrates once per microscope from the white blood cells it finds: until ${MIN_WBC} white cells are measured, each field
+    is read at nine sizes, and the size whose white cells match those the model was validated on
+    (${Math.round(m.wbc_scale.range_px[0])} to ${Math.round(m.wbc_scale.range_px[1])} px) is kept for every field after.</p>
     <p><b>Infected</b> is called when the slide holds at least ${m.slide_cutoff.toFixed(2)} predicted parasites per field,
     the cut-off chosen on the validation slides.</p>
     <p><b>Refer</b> is shown when the call is not confident enough, set so that at most 10% of infected slides are
@@ -256,7 +329,7 @@ function aboutHtml() {
     <p class="warn">Research prototype, not a medical device. It must not be used to diagnose or treat anyone.</p>`;
   const zh = `
     <p>手机在每个拍摄视野中检测疟原虫和白细胞，检测模型由来自 ${m.trained_on.length} 个国家的公开厚血膜数据训练。整张玻片的计数逐视野累加。</p>
-    <p><b>尺度</b>：每个视野都与模型验证时的白细胞大小（${Math.round(m.wbc_scale.range_px[0])}–${Math.round(m.wbc_scale.range_px[1])} 像素）比较，超出范围时自动缩放，因为不同显微镜或手机变焦会改变图中所有物体的大小。</p>
+    <p><b>尺度</b>：不同显微镜或手机变焦会改变图中所有物体的大小。软件按每台显微镜校准一次：在测满 ${MIN_WBC} 个白细胞之前，每个视野按九种尺寸读取，并保留白细胞大小与模型验证时（${Math.round(m.wbc_scale.range_px[0])}–${Math.round(m.wbc_scale.range_px[1])} 像素）一致的尺寸用于之后的所有视野。</p>
     <p><b>阳性</b>：玻片每视野预测原虫数达到 ${m.slide_cutoff.toFixed(2)}（在验证玻片上选定的阈值）。</p>
     <p><b>转诊</b>：当判断置信度不足时提示转交镜检人员，阈值保证在验证站点上未转诊而漏检的阳性玻片不超过 10%（保形风险控制）。</p>
     <p><b>阴性</b>：按 WHO 对厚血膜的要求，检满 100 个视野后才判阴性。密度 = 每个白细胞对应的原虫数 × 8000/µL（WHO MM-SOP-09）。</p>
@@ -282,11 +355,13 @@ async function main() {
   const ort = window.ort;
   ort.env.wasm.wasmPaths = new URL("vendor/", location.href).href;
   ort.env.wasm.numThreads = window.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
-  detector = await Detector.load(ort, `model/${model.onnx}`, (p) => { $("loadBar").style.width = `${Math.round(100 * p)}%`; });
+  const prefer = new URLSearchParams(location.search).get("backend") || "auto";
+  detector = await Detector.load(ort, `model/${model.onnx}`, (p) => { $("loadBar").style.width = `${Math.round(100 * p)}%`; }, prefer);
   window.__backend = detector.backend;
   $("loading").classList.add("hidden");
   $("slide").classList.remove("hidden");
   $("slideId").value = slide.id;
+  scale = loadScale();
   render();
 }
 
@@ -297,6 +372,7 @@ $("sampleBtn").onclick = sample;
 $("exportBtn").onclick = () => slide.fields.length && exportReport();
 $("newBtn").onclick = () => { if (!slide.fields.length || confirm(tr("newSlide") + "?")) { slide = fresh(); $("slideId").value = ""; save(); render(); } };
 $("slideId").oninput = (e) => { slide.id = e.target.value; save(); };
+$("recalBtn").onclick = () => { if (scale) { scale = freshScale(); saveScale(); render(); } };
 
 main().catch((e) => {
   console.error(e);

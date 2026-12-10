@@ -52,6 +52,7 @@
         <div class="meter"><div id="fieldBar"></div></div>
       </div>
       <p class="muted small" id="why"></p>
+      <p class="small calib"><span id="calib"></span> <button id="recalBtn" class="link" data-i18n="recalibrate">Recalibrate (new microscope or zoom)</button></p>
       <div class="actions">
         <button id="exportBtn" class="secondary" data-i18n="export">Save report</button>
         <button id="newBtn" class="ghost" data-i18n="newSlide">New slide</button>
@@ -62,6 +63,8 @@
       <p id="busyText" data-i18n="reading">Reading the field…</p>
       <div class="meter"><div id="tileBar"></div></div>
     </div>
+
+    <p id="notice" class="card warn hidden" role="alert"></p>
 
     <div id="fieldsList"></div>
   </section>

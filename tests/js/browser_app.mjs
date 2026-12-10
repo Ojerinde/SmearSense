@@ -1,6 +1,6 @@
 // End-to-end check of the built phone app in a real browser engine.
 //
-//   node tests/js/browser_app.mjs <built site folder> <puppeteer-core module dir> <browser exe> [fields]
+//   node tests/js/browser_app.mjs <built site folder> <puppeteer-core module dir> <browser exe> [fields] [auto|webgpu|wasm]
 //
 // Serves the site locally, opens scan/ headless, waits for the model to load, reads the
 // sample fields through the app's own buttons, and prints the per-field counts, the
@@ -10,7 +10,7 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { createRequire } from "node:module";
 
-const [site, pptrDir, exe, nArg] = process.argv.slice(2);
+const [site, pptrDir, exe, nArg, backendArg] = process.argv.slice(2);
 const require = createRequire(path.join(path.resolve(pptrDir), "x.js"));
 const puppeteer = require("puppeteer-core");
 const N = Number(nArg || 2);
@@ -32,7 +32,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 await new Promise((r) => server.listen(0, r));
-const url = `http://127.0.0.1:${server.address().port}/scan/`;
+const url = `http://127.0.0.1:${server.address().port}/scan/${backendArg ? `?backend=${backendArg}` : ""}`;
 
 import os from "node:os";
 import { mkdtemp } from "node:fs/promises";
@@ -53,6 +53,9 @@ const page = await browser.newPage();
 const logs = [];
 page.on("console", (m) => logs.push(`${m.type()}: ${m.text()}`));
 page.on("pageerror", (e) => logs.push(`pageerror: ${e.message}`));
+// An app alert would hold a headless page forever: record its text and close it.
+page.on("dialog", async (d) => { logs.push(`dialog error: ${d.message()}`); process.stderr.write(`dialog: ${d.message()}
+`); await d.dismiss(); });
 await page.goto(url, { waitUntil: "load" });
 await page.waitForFunction(() => !document.getElementById("slide").classList.contains("hidden"), { timeout: 600000 });
 const info = await page.evaluate(() => ({ isolated: window.crossOriginIsolated, threads: window.ort.env.wasm.numThreads,
@@ -66,9 +69,14 @@ for (let i = 0; i < N; i++) {
   // Poll rather than block, so a stall shows where the app stopped and what the console said.
   for (;;) {
     const st = await page.evaluate(() => ({
-      n: JSON.parse(localStorage.getItem("smearsense-slide-v1") || "{\"fields\":[]}").fields.length,
-      busy: document.getElementById("busyText")?.textContent || "" }));
+      n: JSON.parse(localStorage.getItem("smearsense-slide-v2") || "{\"fields\":[]}").fields.length,
+      busy: document.getElementById("busyText")?.textContent || "",
+      notice: document.getElementById("notice")?.classList.contains("hidden") ? "" : document.getElementById("notice")?.textContent }));
     if (st.n >= i + 1) break;
+    if (st.notice || logs.some((l) => l.startsWith("dialog"))) {
+      console.log(JSON.stringify({ url, ...info, failed: true, logs }, null, 1));
+      await browser.close(); edge.kill(); server.close(); process.exit(1);
+    }
     const waited = (Date.now() - t0) / 1000;
     process.stderr.write(`field ${i + 1}: ${waited.toFixed(0)} s, ${st.busy}
 `);
@@ -81,7 +89,10 @@ for (let i = 0; i < N; i++) {
   times.push((Date.now() - t0) / 1000);
 }
 const result = await page.evaluate(() => ({
-  fields: JSON.parse(localStorage.getItem("smearsense-slide-v1")).fields.map(({ thumb, ...f }) => f),
+  fields: JSON.parse(localStorage.getItem("smearsense-slide-v2")).fields.map(({ thumb, byFactor, boxes, ...f }) => f),
+  calibration: document.getElementById("calib").textContent,
+  scale: (({ sides, ...c }) => ({ ...c, white_cells: Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, v.length])) }))(
+    JSON.parse(localStorage.getItem("smearsense-scale-v1") || "{\"sides\":{}}")),
   chip: document.getElementById("chip").textContent,
   verdict: document.getElementById("verdictText").textContent,
   why: document.getElementById("why").textContent,

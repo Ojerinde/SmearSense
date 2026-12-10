@@ -41,7 +41,8 @@ export function nms(dets, iouThr = MERGE_IOU) {
 }
 
 export class Detector {
-  static async load(ort, modelUrl, onProgress = () => {}) {
+  // prefer: "auto" (WebGPU on a hardware adapter, else WebAssembly), "webgpu" or "wasm".
+  static async load(ort, modelUrl, onProgress = () => {}, prefer = "auto") {
     const res = await fetch(modelUrl);
     if (!res.ok) throw new Error(`model not found: ${modelUrl}`);
     const total = Number(res.headers.get("content-length")) || 0;
@@ -58,11 +59,17 @@ export class Detector {
     const bytes = new Uint8Array(got);
     let o = 0;
     for (const c of chunks) { bytes.set(c, o); o += c.length; }
-    // WebGPU when the phone offers an adapter; otherwise WebAssembly in ONNX Runtime's worker
-    // (proxy), so the page stays responsive while a field is read. The choice is made before the
-    // runtime initialises, because its settings cannot change afterwards.
+    // WebGPU when the phone offers a hardware adapter; otherwise WebAssembly in ONNX Runtime's
+    // worker (proxy), so the page stays responsive while a field is read. A software fallback
+    // adapter counts as no GPU: it runs on the CPU, on the page's own thread. The choice is made
+    // before the runtime initialises, because its settings cannot change afterwards.
     let gpu = false;
-    try { gpu = !!(navigator.gpu && (await navigator.gpu.requestAdapter())); } catch { gpu = false; }
+    if (prefer !== "wasm") {
+      try {
+        const adapter = navigator.gpu && (await navigator.gpu.requestAdapter());
+        gpu = !!adapter && (prefer === "webgpu" || !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter));
+      } catch { gpu = false; }
+    }
     let session, backend;
     if (gpu) {
       try {
@@ -88,7 +95,6 @@ export class Detector {
     this.canvas = document.createElement("canvas");
     this.canvas.width = this.canvas.height = TILE;
     this.ctx = this.canvas.getContext("2d", { willReadFrequently: true });
-    this.input = new Float32Array(3 * TILE * TILE);
   }
 
   _tensor(source, x, y, tw, th) {
@@ -97,7 +103,9 @@ export class Detector {
     ctx.fillRect(0, 0, TILE, TILE);
     ctx.drawImage(source, x, y, tw, th, 0, 0, tw, th); // native scale, padded
     const px = ctx.getImageData(0, 0, TILE, TILE).data;
-    const plane = TILE * TILE, a = this.input;
+    // A new buffer for every tile: in worker mode ONNX Runtime transfers the buffer to its worker,
+    // which leaves the sender's copy empty.
+    const plane = TILE * TILE, a = new Float32Array(3 * plane);
     for (let i = 0; i < plane; i++) {
       a[i] = px[4 * i] / 255;
       a[plane + i] = px[4 * i + 1] / 255;
@@ -110,11 +118,12 @@ export class Detector {
   async detect(source, thresholds, onTile = () => {}) {
     const width = source.width, height = source.height;
     const windows = grid(width, height);
-    const sizes = new this.ort.Tensor("int64", BigInt64Array.from([BigInt(TILE), BigInt(TILE)]), [1, 2]);
     const floor = { [PARASITE]: thresholds.parasite, [WBC]: thresholds.wbc };
     const dets = [];
     for (let t = 0; t < windows.length; t++) {
       const [x, y, tw, th] = windows[t];
+      // Both inputs are built per tile, because worker mode transfers (empties) their buffers.
+      const sizes = new this.ort.Tensor("int64", BigInt64Array.from([BigInt(TILE), BigInt(TILE)]), [1, 2]);
       const out = await this.session.run({ images: this._tensor(source, x, y, tw, th), orig_target_sizes: sizes });
       const labels = out.labels.data, boxes = out.boxes.data, scores = out.scores.data;
       for (let i = 0; i < scores.length; i++) {

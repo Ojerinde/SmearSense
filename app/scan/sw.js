@@ -2,7 +2,7 @@
 // offline, and serves every response with the cross-origin isolation headers that multithreaded
 // WebAssembly needs (the approach of coi-serviceworker, for hosts that cannot set headers).
 const CACHE = "smearsense-__BUILD__";
-const CORE = ["./", "index.html", "app.js", "decision.js", "detector.js", "style.css", "icon.svg",
+const CORE = ["./", "index.html", "app.js", "decision.js", "detector.js", "scale.js", "style.css", "icon.svg",
   "manifest.webmanifest", "model/model.json", "vendor/ort.all.min.js"];
 
 self.addEventListener("install", (e) => {
