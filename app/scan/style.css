@@ -47,6 +47,7 @@ main .ghost { border-color: var(--line); color: var(--muted); }
 .calib { color: var(--muted); }
 button.link { background: none; border: 0; padding: 0; color: var(--teal2); text-decoration: underline; font: inherit; cursor: pointer; }
 .fieldcard > div { display: grid; gap: .3rem; font-size: .9rem; }
+.fieldcard > div > button { justify-self: start; }
 .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; border: 2px solid; vertical-align: -1px; margin-right: .2rem; }
 .dot.par { border-color: #d7263d; } .dot.wbc { border-color: var(--blue); }
 dialog { border: none; border-radius: 14px; max-width: 640px; width: calc(100% - 2rem); padding: 1.2rem; }

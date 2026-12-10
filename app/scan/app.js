@@ -5,6 +5,7 @@ import { choose, statsOf, factorOf, N_FACTORS, MIN_WBC, PROBE_FIELDS } from "./s
 
 const WHO_NEGATIVE_FIELDS = 100; // WHO, as stated by CDC DPDx: at least 100 fields before calling a thick film negative
 const THUMB = 360;
+const NO_WBC_FIELDS = 5;
 const STORE = "smearsense-slide-v2"; // v2: fields keep their boxes per scale factor
 const SCALE_STORE = "smearsense-scale-v1"; // calibration of this phone and microscope, kept across slides
 
@@ -12,7 +13,7 @@ const T = {
   en: {
     prototype: "Research prototype", about: "About", loading: "Loading the model on this phone",
     loadNote: "About 40 MB, once. After that the app works with no internet.",
-    slideId: "Slide or patient code (stays on this phone)", addField: "Photograph a field", sample: "Try a sample field",
+    slideId: "Slide or patient code (stays on this phone)", addField: "Photograph a field",
     howTo: "Thick film, Giemsa, 100x oil. Hold the phone to the eyepiece and photograph one field at a time.",
     noFields: "No fields yet", fields: "fields", parasites: "parasites", wbcs: "white cells", densityUnit: "parasites/µL",
     wbcGoal: "White cells counted (WHO counts against 200)", fieldGoal: "Fields examined (WHO: 100 before a negative)",
@@ -28,18 +29,22 @@ const T = {
     tile: (i) => `Reading the field… ${i}%`, failed: "This photo could not be read.",
     sampleNote: "Sample fields come from public datasets the app was never trained on.",
     remove: "Remove", field: "Field",
-    noWbc: "No white cells found: check that this is a thick film at 100x oil and in focus.",
+    noWbc: (n) => `No white cells in ${n} fields: check that this is a thick film at 100x oil and in focus.`,
     rescaled: (r) => `Read at ×${r} of the photo's size.`,
-    calibrating: (n, need) => `Calibrating to this microscope from white cell size: ${n} of ${need} white cells measured. Each field is read at nine sizes until then.`,
+    calibrating: (n, need) => `Calibrating to this microscope from white cell size: field ${n} of ${need}. Until then each field is read at nine sizes and the counts are provisional.`,
+    calibratedSample: (r, px, n) => `Sample fields use the calibration of the NM-AIST microscope, chosen by the same procedure from ${n} of its photos: ×${r} (white cells ${px} px).`,
+    sampleInfected: "Sample slide: infected smear", sampleUninfected: "Sample slide: uninfected smear",
+    sampleSlide: (st) => `Sample (${st === "infected" ? "infected" : "uninfected"} smear, NM-AIST)`,
     calibrated: (r, px) => `Calibrated to this microscope: fields are read at ×${r} (white cells ${px} px, as validated).`,
     calibratedSame: (px) => `Calibrated to this microscope: no resizing needed (white cells ${px} px, as validated).`,
     calibrationFailed: (n) => `White cells could not be measured in ${n} fields, so the size could not be calibrated. Check that this is a thick film at 100x oil and in focus.`,
     recalibrate: "Recalibrate (new microscope or zoom)",
+    otherSize: (w, h) => `This photo's size differs from the calibration photos (${w} × ${h}): it may be another camera setting. Recalibrate if the setup changed.`,
   },
   zh: {
     prototype: "研究原型", about: "说明", loading: "正在本机加载模型",
     loadNote: "约 40 MB，仅需一次。之后无需联网即可使用。",
-    slideId: "玻片或患者编号（仅保存在本机）", addField: "拍摄一个视野", sample: "试用示例视野",
+    slideId: "玻片或患者编号（仅保存在本机）", addField: "拍摄一个视野",
     howTo: "厚血膜，吉姆萨染色，100 倍油镜。将手机贴近目镜，每次拍摄一个视野。",
     noFields: "尚无视野", fields: "视野", parasites: "疟原虫", wbcs: "白细胞", densityUnit: "原虫/µL",
     wbcGoal: "已计数白细胞（WHO 以 200 个白细胞为计数基准）", fieldGoal: "已检视野（WHO：判阴性前需 100 个视野）",
@@ -55,13 +60,17 @@ const T = {
     tile: (i) => `正在分析视野… ${i}%`, failed: "无法读取这张照片。",
     sampleNote: "示例视野来自模型从未训练过的公开数据集。",
     remove: "删除", field: "视野",
-    noWbc: "未发现白细胞：请确认为 100 倍油镜下对焦清晰的厚血膜。",
+    noWbc: (n) => `${n} 个视野中均未发现白细胞：请确认为 100 倍油镜下对焦清晰的厚血膜。`,
     rescaled: (r) => `按照片尺寸的 ×${r} 读取。`,
-    calibrating: (n, need) => `正在根据白细胞大小校准此显微镜：已测量 ${n}/${need} 个白细胞。校准完成前，每个视野按九种尺寸读取。`,
+    calibrating: (n, need) => `正在根据白细胞大小校准此显微镜：第 ${n}/${need} 个视野。校准完成前，每个视野按九种尺寸读取，计数为暂定结果。`,
+    calibratedSample: (r, px, n) => `示例视野使用 NM-AIST 显微镜的校准结果，由同一流程从其 ${n} 张照片选出：×${r}（白细胞 ${px} 像素）。`,
+    sampleInfected: "示例玻片：阳性涂片", sampleUninfected: "示例玻片：阴性涂片",
+    sampleSlide: (st) => `示例（${st === "infected" ? "阳性" : "阴性"}涂片，NM-AIST）`,
     calibrated: (r, px) => `已校准此显微镜：视野按 ×${r} 读取（白细胞 ${px} 像素，与验证一致）。`,
     calibratedSame: (px) => `已校准此显微镜：无需缩放（白细胞 ${px} 像素，与验证一致）。`,
     calibrationFailed: (n) => `${n} 个视野中无法测量白细胞，尺寸无法校准。请确认为 100 倍油镜下对焦清晰的厚血膜。`,
     recalibrate: "重新校准（更换显微镜或变焦）",
+    otherSize: (w, h) => `此照片尺寸与校准照片（${w} × ${h}）不同，可能是另一种拍摄设置。如设置已改变，请重新校准。`,
   },
 };
 
@@ -78,7 +87,10 @@ function applyLang() {
 
 let model, detector;
 let slide = load();
-let scale = null; // set in main(), once the model (and its validated white cell sizes) is known
+// Calibrations: "camera" for this phone's own microscope, probed from its first fields, and "sample"
+// for the bundled NM-AIST fields, preset from the same procedure run on that microscope's photos.
+let scales = null, scale = null; // set in main(), once the model (and its validated white cell sizes) is known
+function useProfile() { scale = scales[slide.profile || "camera"]; }
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORE)) || fresh(); } catch { return fresh(); }
@@ -90,7 +102,8 @@ function save() {
 
 // Calibration: k is the locked factor index (null while probing); sides[k] pools the white cell
 // sides at factor k over the probe fields. It is tied to the model, whose validation fixed the range.
-function freshScale() { return { model: model.onnx_sha256, k: null, flagged: false, fields: 0, sides: {} }; }
+// size: the photo size of the first calibration field; another size is another camera setting.
+function freshScale() { return { model: model.onnx_sha256, k: null, flagged: false, fields: 0, sides: {}, size: null }; }
 function loadScale() {
   try {
     const s = JSON.parse(localStorage.getItem(SCALE_STORE));
@@ -98,8 +111,13 @@ function loadScale() {
   } catch { /* fall through */ }
   return freshScale();
 }
+function sampleScale() {
+  const c = model.sample_calibration;
+  return c ? { preset: true, k: c.k, flagged: c.flagged, fields: c.probe_images, stats: c.stats, size: c.photo_size } : freshScale();
+}
+const scaleStats = (sc) => sc.stats || statsOf(sc.sides);
 function saveScale() {
-  try { localStorage.setItem(SCALE_STORE, JSON.stringify(scale)); } catch { /* storage full */ }
+  try { localStorage.setItem(SCALE_STORE, JSON.stringify(scales.camera)); } catch { /* storage full */ }
 }
 function useFactor(field, k) {
   const r = field.byFactor?.[k];
@@ -109,7 +127,7 @@ function useFactor(field, k) {
 // The factor current fields are counted at: the locked one, or while probing the rule's
 // provisional choice on the cells measured so far.
 function currentK() {
-  return scale.k ?? choose(statsOf(scale.sides), model.wbc_scale)[0];
+  return scale.k ?? choose(scaleStats(scale), model.wbc_scale)[0];
 }
 
 function totals() {
@@ -155,7 +173,9 @@ function render() {
     }
     $("why").textContent = tr("why", par, n, d.cutoff_count.toFixed(1), Math.round(100 * d.confidence));
   }
-  $("calib").textContent = calibrationText();
+  // A single field at 100x often holds no white cell; none over several fields points to the wrong slide or focus.
+  $("calib").textContent = (n >= NO_WBC_FIELDS && wbc === 0 ? tr("noWbc", n) + " " : "") + calibrationText();
+  $("recalBtn").classList.toggle("hidden", slide.profile === "sample");
   const list = $("fieldsList");
   list.replaceChildren(...slide.fields.map((f, i) => {
     const card = document.createElement("div");
@@ -170,8 +190,8 @@ function render() {
     const info = document.createElement("div");
     info.innerHTML = `<b>${tr("field")} ${i + 1}</b><span class="muted small">${escapeHtml(f.name)}</span>
       <span><i class="dot par"></i>${f.nPar} ${tr("parasites")} &nbsp; <i class="dot wbc"></i>${f.nWbc} ${tr("wbcs")}</span>
-      ${f.nWbc === 0 ? `<span class="small warnline">${tr("noWbc")}</span>` : ""}
-      ${f.rescaled && f.rescaled !== 1 ? `<span class="muted small">${tr("rescaled", f.rescaled)}</span>` : ""}`;
+      ${f.rescaled && f.rescaled !== 1 ? `<span class="muted small">${tr("rescaled", f.rescaled)}</span>` : ""}
+      ${f.otherSize ? `<span class="small warnline">${tr("otherSize", scale.size[0], scale.size[1])}</span>` : ""}`;
     const rm = document.createElement("button");
     rm.className = "ghost small";
     rm.textContent = tr("remove");
@@ -188,10 +208,11 @@ function escapeHtml(s) {
 
 function calibrationText() {
   if (!scale) return "";
-  const st = statsOf(scale.sides);
-  if (scale.k == null) return tr("calibrating", Math.max(0, ...Object.values(st).map(([n]) => n)), MIN_WBC);
+  const st = scaleStats(scale);
+  if (scale.k == null) return tr("calibrating", scale.fields + 1, PROBE_FIELDS);
   if (scale.flagged) return tr("calibrationFailed", scale.fields);
   const px = Math.round(st[scale.k]?.[1] || 0);
+  if (scale.preset) return tr("calibratedSample", factorOf(scale.k).toFixed(2), px, scale.fields);
   return scale.k === 0 ? tr("calibratedSame", px) : tr("calibrated", factorOf(scale.k).toFixed(2), px);
 }
 
@@ -248,11 +269,13 @@ async function readField(blob, name) {
     }
     const field = { name, width: bitmap.width, height: bitmap.height, thumb, tw, th, byFactor,
       native: byFactor[0] ? { nPar: byFactor[0].nPar, nWbc: byFactor[0].nWbc } : null };
-    if (scale.k == null) {
+    scale.size ||= [bitmap.width, bitmap.height];
+    field.otherSize = bitmap.width !== scale.size[0] || bitmap.height !== scale.size[1];
+    if (scale.k == null) { // every field joins the probe, as in scale.py; a size change is only flagged
       for (const k of ks) (scale.sides[k] ||= []).push(...byFactor[k].sides);
       scale.fields += 1;
       const [k, flagged] = choose(statsOf(scale.sides), model.wbc_scale);
-      if (!flagged || scale.fields >= PROBE_FIELDS) Object.assign(scale, { k, flagged });
+      if (scale.fields >= PROBE_FIELDS) Object.assign(scale, { k, flagged }); // one choice, from the full probe, as validated
       saveScale();
     }
     for (const r of Object.values(byFactor)) delete r.sides;
@@ -276,15 +299,28 @@ async function readField(blob, name) {
 }
 
 async function processFiles(files) {
+  cameraSlide();
   for (const f of files) await readField(f, f.name);
 }
 
-let sampleIndex = 0;
-async function sample() {
-  const s = model.samples?.[sampleIndex++ % (model.samples?.length || 1)];
-  if (!s) return;
-  const blob = await (await fetch(`samples/${s.file}`)).blob();
-  await readField(blob, `${s.source} (${s.status})`);
+// A sample slide: the bundled NM-AIST fields of one smear status, read as one slide. NM-AIST
+// publishes photos without slide identifiers, so these are fields of that status, not one patient.
+async function sampleSlide(status) {
+  if (slide.fields.length && !confirm(tr("newSlide") + "?")) return;
+  slide = { ...fresh(), id: tr("sampleSlide", status), profile: "sample" };
+  $("slideId").value = slide.id;
+  useProfile();
+  save();
+  render();
+  for (const s of (model.samples || []).filter((x) => x.status === status)) {
+    const blob = await (await fetch(`samples/${s.file}`)).blob();
+    await readField(blob, `${s.source}: ${s.file}`);
+  }
+}
+
+// A photographed field never joins a sample slide.
+function cameraSlide() {
+  if (slide.profile === "sample") { slide = fresh(); $("slideId").value = ""; useProfile(); save(); render(); }
 }
 
 function exportReport() {
@@ -294,8 +330,9 @@ function exportReport() {
     app: "SmearSense scan", model: { version: model.version, onnx_sha256: model.onnx_sha256, recipe: model.recipe },
     slide: slide.id || null, created: new Date().toISOString(), backend: detector.backend,
     fields: slide.fields.map(({ thumb, tw, th, boxes, byFactor, ...f }) => f), totals: { parasites: par, white_cells: wbc },
-    calibration: { factor: scale.k == null ? null : factorOf(scale.k), flagged: scale.flagged, probe_fields: scale.fields,
-      white_cells: Object.fromEntries(Object.entries(statsOf(scale.sides)).map(([k, [n, m]]) => [factorOf(k).toFixed(4), { n, median_side_px: m }])),
+    calibration: { profile: slide.profile || "camera", factor: scale.k == null ? null : factorOf(scale.k), flagged: scale.flagged,
+      probe_fields: scale.fields,
+      white_cells: Object.fromEntries(Object.entries(scaleStats(scale)).map(([k, [n, m]]) => [factorOf(k).toFixed(4), { n, median_side_px: m }])),
       validated_range_px: model.wbc_scale.range_px },
     decision: d, who_negative_fields: WHO_NEGATIVE_FIELDS, constants: {
       rule: model.rule, thresholds: model.thresholds, slide_cutoff: model.slide_cutoff, temperature: model.temperature,
@@ -315,9 +352,10 @@ function aboutHtml() {
     <p>The phone finds parasites and white blood cells in each photographed field with a detector trained on
     public thick-film datasets from ${m.trained_on.length} countries. Counts add up across the fields of the slide.</p>
     <p><b>Scale.</b> A different microscope or phone zoom changes the size of everything in the picture. The app
-    calibrates once per microscope from the white blood cells it finds: until ${MIN_WBC} white cells are measured, each field
-    is read at nine sizes, and the size whose white cells match those the model was validated on
-    (${Math.round(m.wbc_scale.range_px[0])} to ${Math.round(m.wbc_scale.range_px[1])} px) is kept for every field after.</p>
+    calibrates once per microscope from the white blood cells it finds: the first ${PROBE_FIELDS} fields are read at nine sizes,
+    and the size whose white cells match those the model was validated on
+    (${Math.round(m.wbc_scale.range_px[0])} to ${Math.round(m.wbc_scale.range_px[1])} px, at least ${MIN_WBC} cells) is kept for
+    every field after. Counts before then are provisional.</p>
     <p><b>Infected</b> is called when the slide holds at least ${m.slide_cutoff.toFixed(2)} predicted parasites per field,
     the cut-off chosen on the validation slides.</p>
     <p><b>Refer</b> is shown when the call is not confident enough, set so that at most 10% of infected slides are
@@ -329,7 +367,7 @@ function aboutHtml() {
     <p class="warn">Research prototype, not a medical device. It must not be used to diagnose or treat anyone.</p>`;
   const zh = `
     <p>手机在每个拍摄视野中检测疟原虫和白细胞，检测模型由来自 ${m.trained_on.length} 个国家的公开厚血膜数据训练。整张玻片的计数逐视野累加。</p>
-    <p><b>尺度</b>：不同显微镜或手机变焦会改变图中所有物体的大小。软件按每台显微镜校准一次：在测满 ${MIN_WBC} 个白细胞之前，每个视野按九种尺寸读取，并保留白细胞大小与模型验证时（${Math.round(m.wbc_scale.range_px[0])}–${Math.round(m.wbc_scale.range_px[1])} 像素）一致的尺寸用于之后的所有视野。</p>
+    <p><b>尺度</b>：不同显微镜或手机变焦会改变图中所有物体的大小。软件按每台显微镜校准一次：前 ${PROBE_FIELDS} 个视野按九种尺寸读取，并保留白细胞大小与模型验证时（${Math.round(m.wbc_scale.range_px[0])}–${Math.round(m.wbc_scale.range_px[1])} 像素，至少 ${MIN_WBC} 个细胞）一致的尺寸用于之后的所有视野。此前的计数为暂定结果。</p>
     <p><b>阳性</b>：玻片每视野预测原虫数达到 ${m.slide_cutoff.toFixed(2)}（在验证玻片上选定的阈值）。</p>
     <p><b>转诊</b>：当判断置信度不足时提示转交镜检人员，阈值保证在验证站点上未转诊而漏检的阳性玻片不超过 10%（保形风险控制）。</p>
     <p><b>阴性</b>：按 WHO 对厚血膜的要求，检满 100 个视野后才判阴性。密度 = 每个白细胞对应的原虫数 × 8000/µL（WHO MM-SOP-09）。</p>
@@ -361,18 +399,20 @@ async function main() {
   $("loading").classList.add("hidden");
   $("slide").classList.remove("hidden");
   $("slideId").value = slide.id;
-  scale = loadScale();
+  scales = { camera: loadScale(), sample: sampleScale() };
+  useProfile();
   render();
 }
 
 $("lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; localStorage.setItem("smearsense-lang", lang); applyLang(); };
 $("aboutBtn").onclick = () => { if (model && detector) { $("aboutBody").innerHTML = aboutHtml(); $("about").showModal(); } };
 $("photo").onchange = (e) => { processFiles([...e.target.files]); e.target.value = ""; };
-$("sampleBtn").onclick = sample;
+$("sampleInf").onclick = () => sampleSlide("infected");
+$("sampleUninf").onclick = () => sampleSlide("uninfected");
 $("exportBtn").onclick = () => slide.fields.length && exportReport();
-$("newBtn").onclick = () => { if (!slide.fields.length || confirm(tr("newSlide") + "?")) { slide = fresh(); $("slideId").value = ""; save(); render(); } };
+$("newBtn").onclick = () => { if (!slide.fields.length || confirm(tr("newSlide") + "?")) { slide = fresh(); $("slideId").value = ""; useProfile(); save(); render(); } };
 $("slideId").oninput = (e) => { slide.id = e.target.value; save(); };
-$("recalBtn").onclick = () => { if (scale) { scale = freshScale(); saveScale(); render(); } };
+$("recalBtn").onclick = () => { if (scales) { scales.camera = freshScale(); saveScale(); useProfile(); render(); } };
 
 main().catch((e) => {
   console.error(e);

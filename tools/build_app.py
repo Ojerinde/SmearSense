@@ -146,8 +146,32 @@ def results_json(score_dirs: list[Path]) -> dict:
                        "NM-AIST 一行为四个模型的均值，小字为范围。"}
 
 
+def sample_calibration(scale_log: Path | None) -> dict | None:
+    """The NM-AIST microscope's calibration by change C for the app model (smearsense/scale.py), so that
+    the bundled NM-AIST sample fields are read at the factor the validated procedure chose for them."""
+    if scale_log is None:
+        return None
+    import math
+    from smearsense.scale import FACTORS
+    log = json.loads(scale_log.read_text())
+    c = log["calibration"]["test_only/nmaist_tanzania"]
+    k = min(range(len(FACTORS)), key=lambda i: abs(FACTORS[i] - c["factor"]))
+    assert math.isclose(FACTORS[k], c["factor"]), c["factor"]
+    stats = {str(min(range(len(FACTORS)), key=lambda i: abs(FACTORS[i] - float(f)))): [p["white_cells"], p["median_side_px"]]
+             for f, p in c["probe"].items()}
+    return {"k": k, "factor": c["factor"], "flagged": c["flagged"], "probe_images": c["probe_images"], "stats": stats,
+            "photo_size": list(SAMPLE_SIZE),
+            "reference": log["reference"], "from": f"{log['held_out']}: {scale_log.name}"}
+
+
+SAMPLE_SIZE = (3840, 2160)
+
+
 def pick_samples(n_each: int) -> list[tuple[str, bytes, str]]:
-    """Fields from NM-AIST (CC0), chosen by hash of the file name, so the choice is fixed and blind to results."""
+    """Fields from NM-AIST (CC0), chosen by hash of the file name, so the choice is fixed and blind to results.
+
+    Only photos at NM-AIST's main resolution (3840 x 2160, 2064 of 2210) are used: a calibration
+    belongs to one camera setting, and the 1640 x 922 photos are another."""
     from smearsense.store import SourceStore
     root = ROOT / "data" / "built" / "nmaist_tanzania"
     if not root.exists():
@@ -156,7 +180,8 @@ def pick_samples(n_each: int) -> list[tuple[str, bytes, str]]:
     ims = store.coco()["images"]
     out = []
     for status in ("infected", "uninfected"):
-        group = sorted((im for im in ims if im.get("extra", {}).get("smear_status") == status),
+        group = sorted((im for im in ims if im.get("extra", {}).get("smear_status") == status
+                        and (im["width"], im["height"]) == SAMPLE_SIZE),
                        key=lambda im: hashlib.sha256(im["file_name"].encode()).hexdigest())[:n_each]
         for im in group:
             out.append((Path(im["file_name"]).name, store._bytes(im["file_name"]), status))
@@ -188,6 +213,8 @@ def main(argv=None) -> None:
     ap.add_argument("--val-pred", type=Path, required=True, help="the app model's validation predictions folder")
     ap.add_argument("--ort", type=Path, required=True, help="onnxruntime-web dist folder")
     ap.add_argument("--samples", type=int, default=3, help="sample fields per smear status")
+    ap.add_argument("--sample-calibration", type=Path, default=None,
+                    help="SCALE_LOG.json of the app model (kaggle/scale_fold.py): the NM-AIST factor for the sample slides")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
 
@@ -208,6 +235,11 @@ def main(argv=None) -> None:
         samples.append({"file": name, "status": status, "source": "NM-AIST Tanzania (CC0)"})
     names = [NAMES.get(k, (k,))[0] for k in a.trained_on]
     m = model_json(a.onnx, a.constants, a.version, a.recipe, names, samples, a.val_pred)
+    m["sample_calibration"] = sample_calibration(a.sample_calibration)
+    if m["sample_calibration"]:  # the log must come from this model: same validated white cell sizes
+        ref, mine = m["sample_calibration"]["reference"], m["wbc_scale"]
+        if not all(abs(x - y) < 0.5 for x, y in zip(ref["range_px"], mine["range_px"])) or ref["wbc_threshold"] != m["thresholds"]["wbc"]:
+            raise SystemExit(f"{a.sample_calibration} belongs to another model: {ref['range_px']} vs {mine['range_px']}")
     (scan / "model" / "model.json").write_text(json.dumps(m, indent=1))
     (out / "results.json").write_text(json.dumps(results_json(a.scores), indent=1, ensure_ascii=False), encoding="utf-8")
     icons(scan)
