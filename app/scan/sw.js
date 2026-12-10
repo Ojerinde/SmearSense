@@ -1,6 +1,4 @@
-// SmearSense service worker: keeps the app, the runtime and the model on the phone so that it works
-// offline, and serves every response with the cross-origin isolation headers that multithreaded
-// WebAssembly needs (the approach of coi-serviceworker, for hosts that cannot set headers).
+// Offline cache, plus the cross-origin isolation headers multithreaded WebAssembly needs on static hosts.
 const CACHE = "smearsense-__BUILD__";
 const CORE = ["./", "index.html", "app.js", "decision.js", "detector.js", "scale.js", "style.css", "icon.svg",
   "manifest.webmanifest", "model/model.json", "vendor/ort.all.min.js"];
@@ -33,7 +31,7 @@ self.addEventListener("fetch", (e) => {
     if (hit) return isolated(hit);
     try {
       const res = await fetch(req);
-      if (res.ok) cache.put(req, res.clone()); // the model, runtime and samples are cached on first use
+      if (res.ok) cache.put(req, res.clone());
       return isolated(res);
     } catch (err) {
       const fallback = await cache.match("index.html");
