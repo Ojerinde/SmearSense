@@ -59,8 +59,55 @@ Re-estimating batch-norm statistics on the new site raised held-out AUC in three
 
 Referral holds its 10% bound on sites like the validation sites, and the results show how far that carries. The share of infected units called negative and not referred stayed at or below 0.10 on four of the eight test sets, and reached 0.99 on NM-AIST for the model trained without Ghana, which never referred because its validation sites gave no reason to. The bound is a property of the validation sites, not a guarantee on a new one.
 
+## Protocol v2: the changes fixed after these results
+
+The results above motivated a second protocol, [PROTOCOL_V2.md](PROTOCOL_V2.md), committed before any of its numbers existed. Tables in this section come from `tools/summarize_v2.py`.
+
+### Change A: the blank-limit slide rule
+
+| Set and metric | v1 rule | Rule v2 (blank limit) |
+|---|---|---|
+| NLM held out, specificity | 0.00 (0.00 to 0.00) | 0.00 (0.00 to 0.00) |
+| NLM held out, auc | 0.56 (0.45 to 0.65) | 0.32 (0.22 to 0.41) |
+| Colombia held out, specificity | 0.50 (0.25 to 0.75) | 0.08 (0.00 to 0.25) |
+| Colombia held out, auc | 0.65 (0.41 to 0.86) | 0.64 (0.41 to 0.86) |
+| NM-AIST, specificity, mean of 4 models (range) | 0.59 (0.25 to 1.00) | 0.33 (0.06 to 1.00) |
+| NM-AIST, auc, mean of 4 models (range) | 0.65 (0.50 to 0.76) | 0.49 (0.47 to 0.50) |
+
+### Change C: factors chosen without labels
+
+| Model | Source | Validated white cell range (px) | At ×1: cells, median px | Factor | At factor: cells, median px |
+|---|---|---|---|---|---|
+| Trained without Colombia | nmaist_tanzania | 80 to 135 | 220, 173 | ×0.177 | 41, 85 |
+| Trained without Colombia | colombia_ins | 80 to 135 | 468, 95 | ×1 | 468, 95 |
+| Trained without Ghana | lacuna_ghana | 81 to 108 | 73, 109 | ×1 | 73, 109 |
+| Trained without Ghana | nmaist_tanzania | 81 to 108 | 13, 133 | ×0.25 | 37, 97 |
+| Trained without NLM | nlm_bangladesh | 82 to 138 | 589, 104 | ×1 | 589, 104 |
+| Trained without NLM | nmaist_tanzania | 82 to 138 | 167, 186 | ×0.25 | 39, 108 |
+| Trained without Shaka | nmaist_tanzania | 80 to 136 | 207, 172 | ×0.25 | 39, 111 |
+| Trained without Shaka | shaka_tanzania | 80 to 136 | 24, 116 | ×1 | 24, 116 |
+
+### Change C on NM-AIST (exploratory)
+
+| Metric | Trained without Colombia | Trained without Ghana | Trained without NLM | Trained without Shaka | Mean | Range |
+|---|---|---|---|---|---|---|
+| Sensitivity | 0.47 (0.44 to 0.50) | 0.94 (0.93 to 0.96) | 0.54 (0.52 to 0.57) | 0.92 (0.91 to 0.94) | 0.72 | 0.47 to 0.94 |
+| Specificity | 0.99 (0.98 to 0.99) | 0.97 (0.96 to 0.98) | 0.98 (0.98 to 0.99) | 0.65 (0.62 to 0.68) | 0.90 | 0.65 to 0.99 |
+| AUC | 0.89 (0.88 to 0.90) | 0.97 (0.96 to 0.98) | 0.91 (0.90 to 0.93) | 0.93 (0.92 to 0.94) | 0.93 | 0.89 to 0.97 |
+| Calibration error (ECE) | 0.08 | 0.04 | 0.06 | 0.07 | 0.06 | 0.04 to 0.08 |
+| Referred to a microscopist | 0.33 (0.31 to 0.35) | 0.00 (0.00 to 0.00) | 0.42 (0.40 to 0.44) | 0.00 (0.00 to 0.00) | 0.19 | 0.00 to 0.42 |
+| Infected, called negative, not referred | 0.31 (0.29 to 0.34) | 0.06 (0.04 to 0.07) | 0.19 (0.17 to 0.22) | 0.08 (0.06 to 0.09) | 0.16 | 0.06 to 0.31 |
+
+Change A failed its criterion and is not adopted: on every set with confirmed uninfected units it lowered specificity or AUC, because the false parasite rate measured on blank validation fields does not carry to a new site.
+
+Change C left all four held-out sources at their own scale, each with a median white blood cell inside the validated range, and resized NM-AIST in all four models, by ×0.18 or ×0.25. That matches the magnification NM-AIST shows: white blood cells of about 500 px against a validated 80 to 138 px. On NM-AIST, slide AUC rose in every model, from a mean of 0.65 to 0.93, and specificity from 0.59 to 0.90. Sensitivity rose in one model, from 0.01 to 0.94 for the model trained without Ghana, and fell in three, to 0.47, 0.54 and 0.92; the cut-off in parasites per field was chosen on the validation sources and is not tuned to the new site, so the gain in ranking shows in AUC more than at the operating point. Held-out results are unchanged, since no held-out source was resized.
+
+Because NM-AIST revealed the mismatch that change C corrects, its NM-AIST results are exploratory. They show what a magnification mismatch costs and that white blood cells can measure and remove it without labels; the confirmatory test of the full recipe is on the Uganda and Bowen sets.
+
 ## Limits of these results
 
 Specificity rests on NLM (50 uninfected patients) and NM-AIST (1,071 uninfected photographs); for the other held-out sources it rests on 6 to 12 units. A slide result means a slide for Colombia, a patient for NLM and a photograph elsewhere, because that is the finest grouping each source publishes. NM-AIST has smear status but no boxes, so it measures slide calls only.
 
 The Uganda set and the Bowen Nigeria set have not yet been scored, and every choice above was fixed before they are seen, so they serve as fresh tests of whatever changes these results motivate.
+
+Change C uses one factor per site. NM-AIST holds 146 photographs at 1640 × 922 beside 2,064 at 3840 × 2160, and one factor rescales the smaller ones wrongly; the results above include them as they are.

@@ -172,9 +172,14 @@ def results_json(score_dirs: list[Path]) -> dict:
     return {"sets": sets,
             "note": "Under the first rule, a unit without parasite boxes counted as uninfected; the blank-limit rule counts only "
                     "publisher-confirmed or fully annotated uninfected units, so the first row of each set rests on a different "
-                    "reference. NM-AIST rows show the mean over the four models with the range in small type.",
+                    "reference. NM-AIST publishes photographs without slide identifiers, so its units are photographs, and its "
+                    "rows show the mean over the four models with the range in small type. White cell calibration was "
+                    "designed after NM-AIST revealed the magnification mismatch, so its NM-AIST row is exploratory; it left "
+                    "every held-out site unchanged, and its confirmatory test is on sets not yet scored.",
             "note_zh": "初版规则把没有原虫标注框的单位计为阴性；空白限规则只计发布方确认或完整标注的阴性单位，因此每组第一行使用的参考标准不同。"
-                       "NM-AIST 一行为四个模型的均值，小字为范围。"}
+                       "NM-AIST 发布的照片没有玻片编号，因此其单位为照片；该组各行为四个模型的均值，小字为范围。"
+                       "白细胞尺度校准是在 NM-AIST 暴露放大倍数不匹配之后设计的，因此其 NM-AIST 一行属于探索性结果；"
+                       "它未改变任何留出站点，其验证性检验将在尚未评分的数据集上进行。"}
 
 
 def sample_calibration(scale_log: Path | None) -> dict | None:
