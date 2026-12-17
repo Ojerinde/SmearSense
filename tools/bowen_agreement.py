@@ -3,7 +3,7 @@
 A type is kept when the reference reader marks it and at least one other reviewer marks the same type;
 every other image is unclear and is not scored.
 
-    python tools/bowen_agreement.py data/raw/bowen_nigeria/bowen_review.csv reference.csv review.csv [review.csv ...]
+    python tools/bowen_agreement.py smearsense/convert/bowen_review.csv reference.csv review.csv [review.csv ...]
 """
 from __future__ import annotations
 

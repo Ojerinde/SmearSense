@@ -96,7 +96,7 @@ DEIM_ROOT=<DEIM clone> .venv/Scripts/python -m pytest -q tests
 | `nmaist_tanzania` | Built: 2,210 images with smear status |
 | `colombia_ins` | Converter checked against all published counts; the 1,000 images download in the Kaggle build |
 | `lacuna_uganda` | Waiting for access to the lab's labelled release |
-| `bowen_nigeria` | Built: 702 unique images (351 positive, 351 negative folders); smear type marked independently on `data/raw/bowen_nigeria/bowen_review.html` by a nurse (reference reader) and two other reviewers; `tools/bowen_agreement.py` combines their exports into `bowen_review.csv`: 474 thick images, 219 infected and 255 uninfected |
+| `bowen_nigeria` | Built: 702 unique images (351 positive, 351 negative folders); smear type marked independently on `data/raw/bowen_nigeria/bowen_review.html` by a nurse (reference reader) and two other reviewers; `tools/bowen_agreement.py` combines their exports into `smearsense/convert/bowen_review.csv`, which the converter reads: 474 thick images, 219 infected and 255 uninfected |
 | `ucl_ibadan` | Non-commercial licence; research testing only, built on request |
 
 ## Licences

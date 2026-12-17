@@ -12,6 +12,7 @@ KEY = "bowen_nigeria"
 BASE = Path("Mendeley database") / "raw data"
 FOLDERS = {"slides_with_positive_cells": "infected", "slides_with_negative_cells": "uninfected"}
 REVIEW = "bowen_review.csv"
+SELECTION = Path(__file__).with_name(REVIEW)  # the smear types fixed by protocol v2, section 8
 
 
 def site_of(name: str) -> str:
@@ -37,7 +38,7 @@ def write_review(path: Path, records: list[ImageRecord]) -> None:
 
 def convert(raw_dir: Path) -> list[ImageRecord]:
     raw_dir = Path(raw_dir)
-    review = read_review(raw_dir / REVIEW)
+    review = read_review(SELECTION) or read_review(raw_dir / REVIEW)
     seen: dict[str, str] = {}
     records = []
     for folder, status in FOLDERS.items():
