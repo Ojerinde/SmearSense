@@ -1,0 +1,132 @@
+{
+ "version": "fold-shaka-tanzania-v1 (development stand-in)",
+ "recipe": "v1",
+ "rule": "v1",
+ "onnx": "smearsense.onnx",
+ "onnx_sha256": "3848bd61770327564728c8dcbda006574a963e528162effe1d77be35d3b45661",
+ "thresholds": {
+  "parasite": 0.48,
+  "wbc": 0.62
+ },
+ "slide_cutoff": 1.7,
+ "temperature": 0.6037,
+ "refer_below_confidence": 0.0,
+ "alpha": 0.1,
+ "trained_on": [
+  "Colombia",
+  "Ghana",
+  "Bangladesh"
+ ],
+ "constants_from": "fold-shaka-tanzania.json",
+ "samples": [
+  {
+   "file": "Image254.jpg",
+   "status": "infected",
+   "source": "NM-AIST Tanzania (CC0)"
+  },
+  {
+   "file": "Image232.jpg",
+   "status": "infected",
+   "source": "NM-AIST Tanzania (CC0)"
+  },
+  {
+   "file": "Image1008.jpg",
+   "status": "infected",
+   "source": "NM-AIST Tanzania (CC0)"
+  },
+  {
+   "file": "Image203.jpg",
+   "status": "infected",
+   "source": "NM-AIST Tanzania (CC0)"
+  },
+  {
+   "file": "Image802.jpg",
+   "status": "infected",
+   "source": "NM-AIST Tanzania (CC0)"
+  },
+  {
+   "file": "Image1673.jpg",
+   "status": "uninfected",
+   "source": "NM-AIST Tanzania (CC0)"
+  },
+  {
+   "file": "Image1198.jpg",
+   "status": "uninfected",
+   "source": "NM-AIST Tanzania (CC0)"
+  },
+  {
+   "file": "Image1566.jpg",
+   "status": "uninfected",
+   "source": "NM-AIST Tanzania (CC0)"
+  },
+  {
+   "file": "Image1441.jpg",
+   "status": "uninfected",
+   "source": "NM-AIST Tanzania (CC0)"
+  },
+  {
+   "file": "Image1574.jpg",
+   "status": "uninfected",
+   "source": "NM-AIST Tanzania (CC0)"
+  }
+ ],
+ "wbc_scale": {
+  "per_source_median_px": {
+   "colombia_ins": 82.33832643429184,
+   "lacuna_ghana": 136.14376588618856,
+   "nlm_bangladesh": 80.25107475910377
+  },
+  "range_px": [
+   80.25107475910377,
+   136.14376588618856
+  ]
+ },
+ "sample_calibration": {
+  "k": 4,
+  "factor": 0.25,
+  "flagged": false,
+  "probe_images": 32,
+  "photo_size": [
+   3840,
+   2160
+  ],
+  "stats": {
+   "0": [
+    207,
+    172.4
+   ],
+   "1": [
+    189,
+    159.0
+   ],
+   "2": [
+    118,
+    147.7
+   ],
+   "3": [
+    68,
+    157.6
+   ],
+   "4": [
+    39,
+    110.8
+   ],
+   "5": [
+    37,
+    73.0
+   ],
+   "6": [
+    9,
+    56.2
+   ],
+   "7": [
+    1,
+    45.3
+   ],
+   "8": [
+    0,
+    0.0
+   ]
+  }
+ }
+}

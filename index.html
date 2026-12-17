@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B3C49">
+  <title>SmearSense: malaria microscopy on the phone</title>
+  <meta name="description" content="SmearSense reads Giemsa thick blood films through the microscope a clinic already owns, offline on a phone, and is tested at sites it never trained on.">
+  <link rel="icon" href="scan/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <nav id="nav">
+    <div class="wrap navbar">
+      <a class="brand" href="#top"><img src="scan/icon.svg" alt="" width="28" height="28">SmearSense</a>
+      <div class="links">
+        <a href="#problem"><span lang="en">Problem</span><span lang="zh">问题</span></a>
+        <a href="#method"><span lang="en">Method</span><span lang="zh">方法</span></a>
+        <a href="#evidence"><span lang="en">Evidence</span><span lang="zh">证据</span></a>
+        <a href="#china"><span lang="en">China</span><span lang="zh">中国</span></a>
+        <a href="#engineering"><span lang="en">Engineering</span><span lang="zh">工程</span></a>
+      </div>
+      <button id="lang" class="ghost" type="button">中文</button>
+      <a class="button small primary" href="scan/"><span lang="en">Open the app</span><span lang="zh">打开应用</span></a>
+    </div>
+  </nav>
+
+  <header id="top" class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow"><span lang="en">AI for malaria microscopy</span><span lang="zh">疟疾镜检人工智能</span></p>
+        <h1>
+          <span lang="en">Malaria microscopy on the phone, tested at clinics it has never seen.</span>
+          <span lang="zh">用手机读疟疾血片，并在从未见过的诊所接受检验。</span>
+        </h1>
+        <p class="lead">
+          <span lang="en">Photograph a thick blood film through the clinic's own microscope. SmearSense counts parasites against white blood cells, offline, and refers what it cannot read.</span>
+          <span lang="zh">通过诊所现有显微镜拍摄厚血膜。SmearSense 离线以白细胞为基准计数疟原虫，无法判断的玻片转交人工阅片。</span>
+        </p>
+        <div class="actions">
+          <a class="button primary" href="scan/"><span lang="en">Try it with a sample</span><span lang="zh">用示例试一试</span><svg class="i"><use href="assets/icons.svg#arrow-right"/></svg></a>
+          <a class="button light" href="#evidence"><span lang="en">See the evidence</span><span lang="zh">查看证据</span></a>
+        </div>
+        <ul class="badges">
+          <li><svg class="i"><use href="assets/icons.svg#wifi-off"/></svg><span lang="en">Works offline</span><span lang="zh">离线可用</span></li>
+          <li><svg class="i"><use href="assets/icons.svg#lock"/></svg><span lang="en">Images stay on the phone</span><span lang="zh">图像不离开手机</span></li>
+          <li><svg class="i"><use href="assets/icons.svg#globe"/></svg><span lang="en">Tested on unseen sites</span><span lang="zh">在未见站点测试</span></li>
+        </ul>
+      </div>
+      <figure class="scan-view" id="heroScan">
+        <div class="field">
+          <img src="assets/hero.jpg" alt="A Giemsa thick blood film field from NM-AIST Tanzania" width="1600" height="900">
+          <svg id="heroBoxes" aria-hidden="true"></svg>
+          <div class="sweep" aria-hidden="true"></div>
+        </div>
+        <figcaption>
+          <span class="tally"><i class="key par"></i><b id="heroPar">0</b> <span lang="en">parasites</span><span lang="zh">疟原虫</span></span>
+          <span class="tally"><i class="key wbc"></i><b id="heroWbc">0</b> <span lang="en">white cells</span><span lang="zh">白细胞</span></span>
+          <button id="heroReplay" class="ghost icon" type="button" aria-label="Replay"><svg class="i"><use href="assets/icons.svg#rotate-ccw"/></svg></button>
+        </figcaption>
+        <p class="note"><span lang="en">A real field from NM-AIST Tanzania (CC0), read by the app's own model at its calibrated scale.</span><span lang="zh">来自 NM-AIST 坦桑尼亚的真实视野（CC0），由应用自身模型在校准尺度下读取。</span></p>
+      </figure>
+    </div>
+  </header>
+
+  <section id="problem" class="section">
+    <div class="wrap">
+      <p class="eyebrow"><span lang="en">The problem</span><span lang="zh">问题</span></p>
+      <h2><span lang="en">Microscopy is the reference test. It needs a trained reader who is often not there.</span><span lang="zh">镜检是参考标准，但它依赖的熟练镜检人员常常缺位。</span></h2>
+      <div class="stat-row">
+        <article class="stat reveal">
+          <svg class="i big"><use href="assets/icons.svg#heart-pulse"/></svg>
+          <b data-count="610000">610,000</b>
+          <p><span lang="en">malaria deaths in 2024, 95% of them in Africa</span><span lang="zh">2024 年疟疾死亡人数，其中 95% 在非洲</span></p>
+          <a href="https://cdn.who.int/media/docs/default-source/malaria/world-malaria-reports/world-malaria-report-2025-partner-briefing-eng.pdf">WHO 2025</a>
+        </article>
+        <article class="stat reveal">
+          <svg class="i big"><use href="assets/icons.svg#microscope"/></svg>
+          <b><span data-count="47">47</span><small>/100</small></b>
+          <p><span lang="en">uninfected children called infected by routine microscopy in Kano, Nigeria</span><span lang="zh">尼日利亚卡诺常规镜检中，每 100 名未感染儿童被判为阳性的人数</span></p>
+          <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11646358/">Cureus 2024</a>
+        </article>
+        <article class="stat reveal">
+          <svg class="i big"><use href="assets/icons.svg#users"/></svg>
+          <b data-count="10697">10,697</b>
+          <p><span lang="en">laboratory scientists left Nigeria by 2023</span><span lang="zh">截至 2023 年离开尼日利亚的医学检验人员</span></p>
+          <a href="https://guardian.ng/news/nigeria/registrar-confirms-emigration-of-10697-medical-laboratory-scientists/">MLSCN</a>
+        </article>
+      </div>
+
+      <div class="split reveal">
+        <div class="dots" id="dots" role="img" aria-label="47 of 100 uninfected children called infected"></div>
+        <div>
+          <h3><span lang="en">Every false positive is a child treated for malaria they do not have.</span><span lang="zh">每一个假阳性，都是一个没有疟疾却接受抗疟治疗的孩子。</span></h3>
+          <p class="muted"><span lang="en">In the Kano study, routine microscopy found 73% of infections and cleared only 53% of uninfected children. Accuracy rests on the reader, and readers are leaving.</span><span lang="zh">在卡诺的研究中，常规镜检检出 73% 的感染，只正确排除了 53% 的未感染儿童。准确性取决于阅片人员，而人员正在流失。</span></p>
+          <p class="legend"><i class="key dot-red"></i><span lang="en">called infected</span><span lang="zh">判为阳性</span> <i class="key dot-grey"></i><span lang="en">correctly cleared</span><span lang="zh">正确排除</span></p>
+        </div>
+      </div>
+
+      <div class="card shift reveal">
+        <div class="shift-text">
+          <h3><span lang="en">Why AI trained in one lab fails in the next</span><span lang="zh">为什么在一个实验室训练的 AI 到了下一个实验室就失效</span></h3>
+          <p class="muted"><span lang="en">A detector reads the photo in 640 px windows. Each microscope and phone magnifies differently, so the same kind of white cell can fill a fifth of the window or all of it. A model trained at one scale misreads another.</span><span lang="zh">检测器以 640 像素窗口读取照片。每台显微镜和手机的放大倍数不同，同一种白细胞可能只占窗口的五分之一，也可能占满整个窗口。在一种尺度上训练的模型会误读另一种尺度。</span></p>
+        </div>
+        <div class="tiles" id="tiles"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="method" class="section tint">
+    <div class="wrap">
+      <p class="eyebrow"><span lang="en">How it works</span><span lang="zh">工作流程</span></p>
+      <h2><span lang="en">Four steps, on the phone, with the microscope the clinic already has.</span><span lang="zh">四个步骤，在手机上完成，使用诊所现有的显微镜。</span></h2>
+      <div class="stepper reveal">
+        <ol class="step-tabs" role="tablist">
+          <li><button role="tab" type="button" data-step="0"><b>1</b><span lang="en">Photograph</span><span lang="zh">拍摄</span></button></li>
+          <li><button role="tab" type="button" data-step="1"><b>2</b><span lang="en">Measure</span><span lang="zh">测量</span></button></li>
+          <li><button role="tab" type="button" data-step="2"><b>3</b><span lang="en">Tile</span><span lang="zh">分块</span></button></li>
+          <li><button role="tab" type="button" data-step="3"><b>4</b><span lang="en">Count and decide</span><span lang="zh">计数与判断</span></button></li>
+        </ol>
+        <div class="step-panels">
+          <figure data-panel="0">
+            <img src="assets/step_photo.jpg" alt="" loading="lazy" width="960" height="540">
+            <figcaption><span lang="en">Hold the phone to the eyepiece at 100× oil and take a photo of each field.</span><span lang="zh">在 100 倍油镜下将手机贴近目镜，逐个视野拍照。</span></figcaption>
+          </figure>
+          <figure data-panel="1">
+            <img src="assets/step_measure.jpg" alt="" loading="lazy" width="960" height="540">
+            <figcaption><span lang="en">White cells have a known size. Measuring them over the first fields fixes this microscope's scale, with no labels and no ruler.</span><span lang="zh">白细胞大小已知。在前几个视野中测量白细胞即可确定该显微镜的尺度，无需标注，无需标尺。</span></figcaption>
+          </figure>
+          <figure data-panel="2">
+            <img src="assets/step_tiles.jpg" alt="" loading="lazy" width="960" height="540">
+            <figcaption><span lang="en">The photo is resized to the trained scale and read in overlapping 640 px windows.</span><span lang="zh">照片缩放到训练尺度，再以相互重叠的 640 像素窗口读取。</span></figcaption>
+          </figure>
+          <figure data-panel="3">
+            <img src="assets/step_detect.jpg" alt="" loading="lazy" width="960" height="540">
+            <figcaption><span lang="en">Parasites are counted against 200 white cells, as WHO does. The slide is called infected, negative after 100 fields, or referred.</span><span lang="zh">按 WHO 方法以 200 个白细胞为基准计数原虫。玻片判为阳性、满 100 个视野后阴性，或转诊。</span></figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div class="card ruler reveal" id="ruler">
+        <div>
+          <h3><span lang="en">The white cell is the ruler</span><span lang="zh">白细胞就是标尺</span></h3>
+          <p class="muted"><span lang="en">Slide to resize the NM-AIST photos. The app keeps the size whose median white cell is closest to the range the model was validated on.</span><span lang="zh">拖动滑块缩放 NM-AIST 照片。应用保留白细胞中位尺寸最接近模型验证范围的那一档。</span></p>
+          <label class="slider">
+            <span><span lang="en">Resize</span><span lang="zh">缩放</span> <b id="rulerFactor">×1</b></span>
+            <input id="rulerInput" type="range" min="0" max="7" step="1" value="0">
+          </label>
+          <p class="readout" id="rulerReadout"></p>
+        </div>
+        <svg id="rulerChart" viewBox="0 0 520 200" role="img" aria-label="Median white cell size against the validated range"></svg>
+      </div>
+    </div>
+  </section>
+
+  <section id="evidence" class="section">
+    <div class="wrap">
+      <p class="eyebrow"><span lang="en">Evidence</span><span lang="zh">证据</span></p>
+      <h2><span lang="en">Every number comes from a country the model never trained on.</span><span lang="zh">每个数字都来自模型从未训练过的国家。</span></h2>
+      <div class="grid-2">
+        <article class="card reveal">
+          <h3><span lang="en">White cells transfer to new sites. Parasites do not yet.</span><span lang="zh">白细胞检测可迁移到新站点，原虫检测尚不能。</span></h3>
+          <p class="muted small"><span lang="en">Object F1 on each held-out country</span><span lang="zh">各留出国家的目标检测 F1</span></p>
+          <div id="siteBars" class="bars"></div>
+          <p class="legend"><i class="key wbc"></i><span lang="en">white cells</span><span lang="zh">白细胞</span> <i class="key par"></i><span lang="en">parasites</span><span lang="zh">疟原虫</span></p>
+        </article>
+        <article class="card reveal">
+          <h3><span lang="en">Fixing the scale lifted NM-AIST from AUC <b id="aucBefore">0.65</b> to <b id="aucAfter">0.93</b>.</span><span lang="zh">校正尺度后，NM-AIST 的 AUC 从 <b>0.65</b> 升至 <b>0.93</b>。</span></h3>
+          <p class="muted small"><span lang="en">Slide AUC of four models, a set none trained on</span><span lang="zh">四个模型的玻片级 AUC，均未在该数据集上训练</span></p>
+          <svg id="slope" viewBox="0 0 460 260" role="img" aria-label="NM-AIST AUC before and after calibration"></svg>
+          <p class="muted small"><span lang="en">Exploratory: NM-AIST revealed the mismatch that calibration corrects.</span><span lang="zh">探索性结果：尺度不匹配正是由 NM-AIST 发现的。</span></p>
+        </article>
+      </div>
+
+      <details class="card table-card reveal">
+        <summary><span lang="en">All slide results, with 95% intervals</span><span lang="zh">全部玻片级结果及 95% 置信区间</span></summary>
+        <div id="results" class="scroll"></div>
+        <p class="muted small"><span lang="en">NM-AIST units are photographs; its rows are the mean of four models with the range.</span><span lang="zh">NM-AIST 以照片为单位，各行为四个模型的均值及范围。</span></p>
+      </details>
+
+      <div class="grid-2">
+        <article class="card reveal">
+          <h3><svg class="i"><use href="assets/icons.svg#check"/></svg><span lang="en">Checked, not assumed</span><span lang="zh">经过核查，而非假设</span></h3>
+          <ul id="checks" class="ticks"></ul>
+        </article>
+        <article class="card limits reveal">
+          <h3><svg class="i"><use href="assets/icons.svg#triangle-alert"/></svg><span lang="en">What it cannot do yet</span><span lang="zh">目前尚做不到的</span></h3>
+          <ul>
+            <li><span lang="en">With Bangladesh held out, all 50 uninfected patients were called infected.</span><span lang="zh">留出孟加拉国时，50 名未感染患者全部被判为阳性。</span></li>
+            <li><span lang="en">Parasite F1 stays between 0.10 and 0.43 on unseen sites.</span><span lang="zh">在未见站点上，原虫 F1 介于 0.10 至 0.43。</span></li>
+            <li><span lang="en">A decision rule that failed its pre-registered test is reported and not used.</span><span lang="zh">一项未通过预注册检验的判定规则已如实报告，未被采用。</span></li>
+            <li><span lang="en">Uganda and Nigeria are the next fresh tests.</span><span lang="zh">乌干达和尼日利亚是下一步的全新测试。</span></li>
+          </ul>
+        </article>
+      </div>
+
+      <h3 class="sub"><span lang="en">Where it fits</span><span lang="zh">定位</span></h3>
+      <div class="compare reveal">
+        <article><svg class="i big"><use href="assets/icons.svg#microscope"/></svg><b><span lang="en">Manual microscopy</span><span lang="zh">人工镜检</span></b><span class="muted small"><span lang="en">a trained reader</span><span lang="zh">训练有素的镜检人员</span></span><span class="figure">73% / 53%</span><a class="small" href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11646358/">Kano</a></article>
+        <article><svg class="i big"><use href="assets/icons.svg#cpu"/></svg><b>miLab</b><span class="muted small"><span lang="en">a dedicated instrument</span><span lang="zh">专用仪器</span></span><span class="figure">94.2% / 99.0%</span><a class="small" href="https://pubmed.ncbi.nlm.nih.gov/41680805/">Ghana</a></article>
+        <article><svg class="i big"><use href="assets/icons.svg#scan-search"/></svg><b>EasyScan GO</b><span class="muted small"><span lang="en">a slide scanner</span><span lang="zh">玻片扫描仪</span></span><span class="figure">91.1% / 75.6%</span><a class="small" href="https://doi.org/10.1186/s12936-022-04146-1">11 sites</a></article>
+        <article class="ours"><svg class="i big"><use href="assets/icons.svg#smartphone"/></svg><b>SmearSense</b><span class="small"><span lang="en">the clinic's microscope and a phone</span><span lang="zh">诊所现有显微镜和一部手机</span></span><span class="figure"><span lang="en">no new hardware</span><span lang="zh">无需新硬件</span></span><a class="small" href="#evidence"><span lang="en">results above</span><span lang="zh">结果见上</span></a></article>
+      </div>
+      <p class="muted small"><span lang="en">Sensitivity / specificity from different studies; not a head-to-head comparison.</span><span lang="zh">灵敏度 / 特异度来自不同研究，并非直接对比。</span></p>
+    </div>
+  </section>
+
+  <section id="china" class="section deep">
+    <div class="wrap">
+      <p class="eyebrow"><span lang="en">Why it matters in China</span><span lang="zh">与中国的联系</span></p>
+      <h2><span lang="en">China went from 30 million cases a year to zero. Keeping it there needs microscopy that stays sharp.</span><span lang="zh">中国从每年 3000 万病例降至零。要守住这一成果，镜检能力不能退化。</span></h2>
+      <ol class="timeline reveal">
+        <li><b>1940s</b><span lang="en">about 30 million cases a year</span><span lang="zh">每年约 3000 万病例</span></li>
+        <li><b>1967</b><span lang="en">Project 523 begins</span><span lang="zh">“523 任务”启动</span></li>
+        <li><b>2015</b><span lang="en">Tu Youyou, Nobel Prize for artemisinin</span><span lang="zh">屠呦呦因青蒿素获诺贝尔奖</span></li>
+        <li><b>2017</b><span lang="en">zero indigenous cases</span><span lang="zh">本地感染病例清零</span></li>
+        <li><b>2021</b><span lang="en">WHO certifies China malaria-free</span><span lang="zh">世卫组织认证中国消除疟疾</span></li>
+      </ol>
+      <div class="china-grid">
+        <article class="dark-card reveal">
+          <div class="donut" style="--p: 86.7"><b>86.7%</b></div>
+          <p><span lang="en">of 10,085 imported cases in 2017 to 2021 came from Africa.</span><span lang="zh">2017 至 2021 年 10,085 例输入病例中来自非洲的比例。</span></p>
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10250815/">PMC10250815</a>
+        </article>
+        <article class="dark-card reveal">
+          <div class="one-three-seven"><span>1</span><span>3</span><span>7</span></div>
+          <p><span lang="en">China's 1-3-7 rule: report in 1 day, confirm in 3, respond in 7. Each case is confirmed in the laboratory.</span><span lang="zh">中国“1-3-7”策略：1 天内报告，3 天内复核，7 天内处置。每个病例都要经实验室确认。</span></p>
+          <a href="https://www.who.int/news/item/30-06-2021-from-30-million-cases-to-zero-china-is-certified-malaria-free-by-who">WHO 2021</a>
+        </article>
+        <article class="dark-card reveal">
+          <b class="big-number" data-count="33.1" data-decimals="1">33.1</b><b class="big-number">%</b>
+          <p><span lang="en">of imported patients first sought care at a county-level facility, where malaria is now rarely seen.</span><span lang="zh">的输入病例首诊于县级医疗机构，而那里如今已很少见到疟疾。</span></p>
+          <a href="https://doi.org/10.3389/fpubh.2023.1203095">Front. Public Health 2023</a>
+        </article>
+        <article class="dark-card reveal">
+          <div class="mini-bars"><span style="--h: 26"><i>26%</i></span><span style="--h: 4.9"><i>4.9%</i></span></div>
+          <p><span lang="en">In Rufiji, Tanzania, a China–UK–Tanzania pilot of China's approach cut prevalence in its wards from 26% to 4.9%.</span><span lang="zh">在坦桑尼亚鲁菲吉，中英坦三方试点借鉴中国经验，使干预地区疟疾流行率从 26% 降至 4.9%。</span></p>
+          <a href="https://doi.org/10.1186/s12936-020-03363-w">Malaria Journal 2020</a>
+        </article>
+      </div>
+      <p class="bridge reveal"><span lang="en">SmearSense is built for African clinics. The same phone and microscope can help county labs in China keep reading slides well when cases are rare.</span><span lang="zh">SmearSense 为非洲诊所而建。同样的手机和显微镜，也可以帮助中国县级实验室在病例稀少时保持阅片水平。</span></p>
+    </div>
+  </section>
+
+  <section id="engineering" class="section">
+    <div class="wrap">
+      <p class="eyebrow"><span lang="en">Engineering</span><span lang="zh">工程</span></p>
+      <h2><span lang="en">Built to be checked.</span><span lang="zh">可以被检验的工程。</span></h2>
+      <div class="bento">
+        <article class="card loso reveal">
+          <h3><span lang="en">Leave one country out</span><span lang="zh">留一国家交叉验证</span></h3>
+          <p class="muted small"><span lang="en">Each model trains on three sources and is tested on the fourth and on NM-AIST.</span><span lang="zh">每个模型用三个数据源训练，在第四个数据源和 NM-AIST 上测试。</span></p>
+          <div id="loso" class="matrix"></div>
+          <p class="legend"><i class="key train"></i><span lang="en">trained on</span><span lang="zh">训练</span> <i class="key held"></i><span lang="en">held out</span><span lang="zh">留出测试</span> <i class="key only"></i><span lang="en">never trained on</span><span lang="zh">从未训练</span></p>
+        </article>
+        <article class="card reveal">
+          <svg class="i big"><use href="assets/icons.svg#smartphone"/></svg>
+          <b class="big-number">1.2×10<sup>−5</sup></b>
+          <p><span lang="en">largest score gap between the phone's network and PyTorch</span><span lang="zh">手机端网络与 PyTorch 之间的最大得分差</span></p>
+        </article>
+        <article class="card reveal">
+          <svg class="i big"><use href="assets/icons.svg#scale"/></svg>
+          <b class="big-number">×0.25</b>
+          <p><span lang="en">the scale the browser chose on 32 photos, the same as the Python pipeline</span><span lang="zh">浏览器在 32 张照片上选出的尺度，与 Python 流程一致</span></p>
+        </article>
+        <article class="card reveal">
+          <svg class="i big"><use href="assets/icons.svg#flask-conical"/></svg>
+          <b class="big-number" data-count="600">600</b>
+          <p><span lang="en">fixture cases hold the app's decision and scale rules to the Python code, plus unit and browser tests</span><span lang="zh">个固定测试用例确保应用的判定和尺度规则与 Python 代码一致，另有单元测试和浏览器测试</span></p>
+        </article>
+        <article class="card reveal">
+          <svg class="i big"><use href="assets/icons.svg#file-check"/></svg>
+          <b><span lang="en">Protocol first</span><span lang="zh">先定方案</span></b>
+          <p><span lang="en">Each change was written down before its results existed. One failed and is reported.</span><span lang="zh">每项改动都在结果出现前写定。一项未通过，已如实报告。</span></p>
+        </article>
+        <article class="card reveal">
+          <svg class="i big"><use href="assets/icons.svg#lock"/></svg>
+          <b><span lang="en">Private and offline</span><span lang="zh">隐私与离线</span></b>
+          <p><span lang="en">The 42 MB model loads once. Photos are read in the browser and never uploaded.</span><span lang="zh">42 MB 模型只需加载一次。照片在浏览器内读取，从不上传。</span></p>
+        </article>
+        <article class="card reveal">
+          <svg class="i big"><use href="assets/icons.svg#code"/></svg>
+          <b><span lang="en">Open</span><span lang="zh">开放</span></b>
+          <p><span lang="en">Code, protocol and results are public. Every dataset is public with its licence.</span><span lang="zh">代码、方案和结果全部公开。所有数据集均为公开数据并注明许可。</span></p>
+          <a class="small" href="https://github.com/Ojerinde/SmearSense">GitHub</a>
+        </article>
+        <figure class="map card reveal">
+          <img src="assets/map_sources.png" alt="Map of data sources" loading="lazy" width="1400" height="560">
+          <figcaption class="legend"><i class="key train"></i><span lang="en">held out in turn or never trained on</span><span lang="zh">轮流留出或从未训练</span> <i class="key next"></i><span lang="en">next fresh tests</span><span lang="zh">下一步全新测试</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="team" class="section tint">
+    <div class="wrap">
+      <p class="eyebrow"><span lang="en">Team</span><span lang="zh">团队</span></p>
+      <ul class="team">
+        <li><span class="avatar">AG</span>Ameh Glory Ene-dugbo-ojo</li>
+        <li><span class="avatar">OJ</span>Ojerinde Joel Segun</li>
+        <li><span class="avatar">MI</span>Mustapha Ibrahim Ishola</li>
+      </ul>
+      <a class="button primary" href="scan/"><span lang="en">Open the app</span><span lang="zh">打开应用</span><svg class="i"><use href="assets/icons.svg#arrow-right"/></svg></a>
+    </div>
+  </section>
+
+  <footer class="wrap small muted">
+    <p>
+      <span lang="en">Public data:</span><span lang="zh">公开数据：</span>
+      NLM Bangladesh,
+      <a href="https://doi.org/10.7910/DVN/VEADSE">Lacuna Ghana (CC BY 4.0)</a>,
+      <a href="https://doi.org/10.5281/zenodo.4314960">Shaka Tanzania</a>,
+      <a href="https://doi.org/10.5281/zenodo.7484518">INS Colombia</a>,
+      NM-AIST Tanzania (CC0),
+      <a href="https://doi.org/10.17632/6zpxnhjxzz.1">Bowen Nigeria</a>.
+      <span lang="en">Icons:</span><span lang="zh">图标：</span> <a href="https://lucide.dev">Lucide</a> (ISC).
+    </p>
+    <p><span lang="en">Research prototype. Not a medical device.</span><span lang="zh">研究原型，非医疗器械。</span></p>
+  </footer>
+
+  <script type="module" src="site.js"></script>
+</body>
+</html>
