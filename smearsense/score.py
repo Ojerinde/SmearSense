@@ -376,6 +376,8 @@ def score_source(key: str, coco: dict, preds: dict[int, dict], th: dict, labelle
         sval = {k: unit_score(groups[k], th) for k in pos_keys + neg_keys}
         def sc(ks, want): return np.array([sval[k] for k in ks if groups[k]["positive"] is want])
         rep["auc"] = ci(bootstrap(pos_keys + neg_keys, lambda ks: auc(sc(ks, True), sc(ks, False))))
+        # per unit score and reference, for paired comparisons between runs (tools/criterion2.py)
+        rep["units"] = {k: [sval[k], groups[k]["positive"]] for k in pos_keys + neg_keys}
     rep["positive_groups"], rep["negative_groups"] = len(pos_keys), len(neg_keys)
 
     if decides and "temperature" in th:

@@ -75,3 +75,9 @@ Bowen does not record whether an image shows a thick or a thin film, so smear ty
 **Rule.** The nurse is the reference reader. An image enters the Bowen confirmatory set when the nurse marks it thick and at least one of the two other reviewers also marks it thick. Every other image is left out. Infection status still comes from the publisher's folders, as in section 1.
 
 **Result of the rule.** 474 images enter the set, 219 infected and 255 uninfected. Agreement with the nurse was slight for one reviewer (kappa 0.20) and at chance for the other (kappa 0.02); the pairwise figures are produced by `tools/bowen_agreement.py`. Because smear type rests mainly on one reader, Bowen results are reported with this limitation stated.
+
+## 9. Amendment: computing criterion 2
+
+This amendment was made before any run 2 model had been scored.
+
+Criterion 2 of section 6 does not say how NM-AIST, scored by all four fold models, enters the mean. Each primary set has equal weight: NLM held out, Colombia held out, and NM-AIST as the mean AUC of the four fold models. The paired interval comes from 2000 resamples of each set's units, one draw per set shared by both runs and every fold model. Criterion 2 is judged on predictions at the original scale, as specified before change C, under the v1 rule and under rule v2. `tools/criterion2.py` computes it.

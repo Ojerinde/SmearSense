@@ -58,23 +58,24 @@ def slug(key: str) -> str:
     return "smearsense-data-" + key.replace("_", "-")
 
 
+def upload_slug(key: str) -> str:
+    """Kaggle titles are shared by notebooks and datasets, so uploads need a name of their own."""
+    return "smearsense-upload-" + key.replace("_", "-")
+
+
 def data_sources(user: str, keys: list[str]) -> dict[str, list[str]]:
     """Kernel and dataset references that attach the built sources ``keys``."""
     return {"kernel_sources": [f"{user}/{slug(k)}" for k in keys if k not in UPLOADED],
-            "dataset_sources": [f"{user}/{slug(k)}" for k in keys if k in UPLOADED]}
+            "dataset_sources": [f"{user}/{upload_slug(k)}" for k in keys if k in UPLOADED]}
 
 
 def push_upload(user: str, key: str, message: str) -> None:
-    """Upload the local build of ``key``, its images packed as in a Kaggle build."""
-    from smearsense.build import pack_images
-
-    built = ROOT / "data" / "built" / key
-    d = STAGE / slug(key)
+    """Upload the local build of ``key``; its images folder is zipped by the client and unpacked by Kaggle."""
+    d = STAGE / upload_slug(key)
     if d.exists():
         shutil.rmtree(d)
-    shutil.copytree(built, d)
-    pack_images(d)
-    meta = {"title": slug(key), "id": f"{user}/{slug(key)}", "licenses": [{"name": "CC-BY-4.0"}]}
+    shutil.copytree(ROOT / "data" / "built" / key, d)
+    meta = {"title": upload_slug(key), "id": f"{user}/{upload_slug(key)}", "licenses": [{"name": "CC-BY-4.0"}]}
     (d / "dataset-metadata.json").write_text(json.dumps(meta, indent=1))
     _version_or_create(d, meta["id"], message)
 
