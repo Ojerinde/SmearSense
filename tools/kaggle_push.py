@@ -3,6 +3,7 @@
     python tools/kaggle_push.py code   --user <name>
     python tools/kaggle_push.py deps   --user <name> --deim <DEIM repo> --ckpt <COCO checkpoint>
     python tools/kaggle_push.py build  --user <name> shaka_tanzania colombia_ins ...
+    python tools/kaggle_push.py upload --user <name> bowen_nigeria
     python tools/kaggle_push.py train  --user <name> --held-out colombia_ins --loso a b c d [--recipe v2]
     python tools/kaggle_push.py scale  --user <name> smearsense-train-fold-x --held-out x --loso a b c d
     python tools/kaggle_push.py status --user <name>
@@ -49,8 +50,33 @@ def kaggle(*args: str) -> str:
     return res.stdout
 
 
+# Publishers that refuse downloads from Kaggle: their local builds are uploaded as datasets instead.
+UPLOADED = {"bowen_nigeria"}
+
+
 def slug(key: str) -> str:
     return "smearsense-data-" + key.replace("_", "-")
+
+
+def data_sources(user: str, keys: list[str]) -> dict[str, list[str]]:
+    """Kernel and dataset references that attach the built sources ``keys``."""
+    return {"kernel_sources": [f"{user}/{slug(k)}" for k in keys if k not in UPLOADED],
+            "dataset_sources": [f"{user}/{slug(k)}" for k in keys if k in UPLOADED]}
+
+
+def push_upload(user: str, key: str, message: str) -> None:
+    """Upload the local build of ``key``, its images packed as in a Kaggle build."""
+    from smearsense.build import pack_images
+
+    built = ROOT / "data" / "built" / key
+    d = STAGE / slug(key)
+    if d.exists():
+        shutil.rmtree(d)
+    shutil.copytree(built, d)
+    pack_images(d)
+    meta = {"title": slug(key), "id": f"{user}/{slug(key)}", "licenses": [{"name": "CC-BY-4.0"}]}
+    (d / "dataset-metadata.json").write_text(json.dumps(meta, indent=1))
+    _version_or_create(d, meta["id"], message)
 
 
 def push_code(user: str, message: str) -> None:
@@ -128,15 +154,17 @@ def push_train(user: str, held_out: str, loso: list[str], samples: int, epochs: 
                  "__RESUME__": repr(run if resuming else None), "__RECIPE__": recipe}.items():
         script = script.replace(k, v)
     (d / "train_fold.py").write_text(script)
+    data = data_sources(user, [*loso, *test_only])
     meta = {
         "id": f"{user}/{slug_}", "title": slug_, "code_file": "train_fold.py",
         "language": "python", "kernel_type": "script", "is_private": "true",
         "enable_gpu": "true", "enable_internet": "true", "machine_shape": "NvidiaTeslaT4",
         "dataset_sources": [f"{user}/smearsense-code", f"{user}/smearsense-deps"]
-        + ([f"{user}/{resume_slug(run)}"] if resume_dataset else []), "competition_sources": [],
+        + ([f"{user}/{resume_slug(run)}"] if resume_dataset else []) + data["dataset_sources"],
+        "competition_sources": [],
         # held-out and test-only builds are attached for prediction after training (see train_fold.py)
-        "kernel_sources": [f"{user}/{slug(k)}" for k in [*loso, *test_only]]
-        + ([f"{user}/{resume_from}"] if resume_from else []), "model_sources": [],
+        "kernel_sources": data["kernel_sources"] + ([f"{user}/{resume_from}"] if resume_from else []),
+        "model_sources": [],
     }
     (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=1))
     print(kaggle("kernels", "push", "-p", str(d)))
@@ -192,12 +220,13 @@ def push_score(user: str, notebooks: list[str], sources: list[str], rule: str = 
                 "__SCALED__",
         repr(scaled))
     (d / "score_folds.py").write_text(script)
+    data = data_sources(user, sources)
     meta = {
         "id": f"{user}/{slug_}", "title": slug_, "code_file": "score_folds.py",
         "language": "python", "kernel_type": "script", "is_private": "true",
         "enable_gpu": "false", "enable_internet": "true",
-        "dataset_sources": [f"{user}/smearsense-code"], "competition_sources": [],
-        "kernel_sources": [f"{user}/{slug(k)}" for k in sources] + [f"{user}/{n.split('/')[-1]}" for n in notebooks]
+        "dataset_sources": [f"{user}/smearsense-code"] + data["dataset_sources"], "competition_sources": [],
+        "kernel_sources": data["kernel_sources"] + [f"{user}/{n.split('/')[-1]}" for n in notebooks]
         + ([f"{user}/smearsense-scale-{r}" for r in runs] if scaled else []),
         "model_sources": [],
     }
@@ -215,10 +244,11 @@ def push_scale(user: str, notebook: str, held_out: str, loso: list[str], test_on
     for k, v in {"__RUN__": run, "__HELD_OUT__": held_out, "__LOSO__": repr(list(loso))}.items():
         script = script.replace(k, v)
     (d / "scale_fold.py").write_text(script)
+    data = data_sources(user, [*loso, *test_only])
     meta = {"id": f"{user}/{slug_}", "title": slug_, "code_file": "scale_fold.py", "language": "python",
             "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true",
-            "dataset_sources": [f"{user}/smearsense-code", f"{user}/smearsense-deps"], "competition_sources": [],
-            "kernel_sources": [f"{user}/{slug(k)}" for k in [*loso, *test_only]] + [f"{user}/{notebook}"],
+            "dataset_sources": [f"{user}/smearsense-code", f"{user}/smearsense-deps"] + data["dataset_sources"],
+            "competition_sources": [], "kernel_sources": data["kernel_sources"] + [f"{user}/{notebook}"],
             "model_sources": []}
     (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=1))
     print(kaggle("kernels", "push", "-p", str(d)))
@@ -243,7 +273,8 @@ def push_build(user: str, key: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["code", "deps", "build", "train", "status", "resume-data", "score", "scale"])
+    ap.add_argument("action", choices=["code", "deps", "build", "upload", "train", "status", "resume-data", "score",
+                                       "scale"])
     ap.add_argument("sources", nargs="*")
     ap.add_argument("--user", required=True)
     ap.add_argument("-m", "--message", default="update")
@@ -279,6 +310,9 @@ def main() -> None:
     elif a.action == "scale":
         for n in a.sources:
             push_scale(a.user, n, a.held_out, a.loso or S.loso_keys(), a.test_only)
+    elif a.action == "upload":
+        for k in a.sources:
+            push_upload(a.user, k, a.message)
     elif a.action == "build":
         for k in a.sources or S.loso_keys() + S.test_keys():
             push_build(a.user, k)
