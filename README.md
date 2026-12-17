@@ -25,7 +25,7 @@ Detection of malaria parasites and white blood cells in Giemsa-stained thick blo
 | `tools/kaggle_push.py` | Uploads code and dependencies, starts the Kaggle build, training and scoring notebooks |
 | `tools/summarize_folds.py` | Combines the fold scores into one table with the mean and range over folds |
 | `tools/make_bowen_review.py` | Builds the blinded page on which a person marks Bowen smear type, with reference examples of known thick and thin films |
-| `tools/bowen_agreement.py` | Combines two independent Bowen reviews, reports Cohen's kappa and keeps only agreed smear types |
+| `tools/bowen_agreement.py` | Combines independent Bowen reviews, reports Cohen's kappa and keeps a smear type when the reference reader and one other reviewer agree |
 | `tests/` | Unit tests, plus checks against each publisher's stated counts |
 
 ## Run on Kaggle
@@ -96,7 +96,7 @@ DEIM_ROOT=<DEIM clone> .venv/Scripts/python -m pytest -q tests
 | `nmaist_tanzania` | Built: 2,210 images with smear status |
 | `colombia_ins` | Converter checked against all published counts; the 1,000 images download in the Kaggle build |
 | `lacuna_uganda` | Waiting for access to the lab's labelled release |
-| `bowen_nigeria` | Built: 702 unique images (351 positive, 351 negative folders); smear type to be marked independently by two people on `data/raw/bowen_nigeria/bowen_review.html`; `tools/bowen_agreement.py` combines their exports into `bowen_review.csv` |
+| `bowen_nigeria` | Built: 702 unique images (351 positive, 351 negative folders); smear type marked independently on `data/raw/bowen_nigeria/bowen_review.html` by a nurse (reference reader) and two other reviewers; `tools/bowen_agreement.py` combines their exports into `bowen_review.csv`: 474 thick images, 219 infected and 255 uninfected |
 | `ucl_ibadan` | Non-commercial licence; research testing only, built on request |
 
 ## Licences

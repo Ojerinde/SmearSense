@@ -23,17 +23,30 @@ def _review(path, who, marks):
             w.writerow([name, "Iwo", "infected", 10, 10, t, who])
 
 
-def test_only_agreed_types_are_kept(tmp_path):
-    _review(tmp_path / "a.csv", "A", {"x.jpg": "thick", "y.jpg": "thick", "z.jpg": "thin", "u.jpg": ""})
-    _review(tmp_path / "b.csv", "B", {"x.jpg": "thick", "y.jpg": "thin", "z.jpg": "thin", "u.jpg": "thick"})
-    ba.main(tmp_path / "a.csv", tmp_path / "b.csv", tmp_path / "out.csv")
+def _kept(tmp_path, *reviews):
+    paths = []
+    for who, marks in reviews:
+        _review(tmp_path / f"bowen_review_{who}.csv", who, marks)
+        paths.append(tmp_path / f"bowen_review_{who}.csv")
+    ba.main(tmp_path / "out.csv", *paths)
     with open(tmp_path / "out.csv", newline="", encoding="utf-8") as f:
-        got = {r["file_name"]: r["smear_type"] for r in csv.DictReader(f)}
+        return {r["file_name"]: r["smear_type"] for r in csv.DictReader(f)}
+
+
+def test_two_reviewers_keep_only_agreed_types(tmp_path):
+    got = _kept(tmp_path, ("a", {"x.jpg": "thick", "y.jpg": "thick", "z.jpg": "thin", "u.jpg": ""}),
+                ("b", {"x.jpg": "thick", "y.jpg": "thin", "z.jpg": "thin", "u.jpg": "thick"}))
     assert got == {"u.jpg": "unclear", "x.jpg": "thick", "y.jpg": "unclear", "z.jpg": "thin"}
 
 
-def test_the_same_reviewer_twice_is_refused(tmp_path):
+def test_reference_reader_needs_one_other_to_agree(tmp_path):
+    got = _kept(tmp_path, ("nurse", {"x.jpg": "thick", "y.jpg": "thick", "z.jpg": "thin", "u.jpg": "unclear"}),
+                ("a", {"x.jpg": "thin", "y.jpg": "thin", "z.jpg": "thin", "u.jpg": "thick"}),
+                ("b", {"x.jpg": "thick", "y.jpg": "thin", "z.jpg": "thick", "u.jpg": "thick"}))
+    assert got == {"u.jpg": "unclear", "x.jpg": "thick", "y.jpg": "unclear", "z.jpg": "thin"}
+
+
+def test_the_same_file_twice_is_refused(tmp_path):
     _review(tmp_path / "a.csv", "A", {"x.jpg": "thick"})
-    _review(tmp_path / "b.csv", "A", {"x.jpg": "thick"})
     with pytest.raises(SystemExit):
-        ba.main(tmp_path / "a.csv", tmp_path / "b.csv", tmp_path / "out.csv")
+        ba.main(tmp_path / "out.csv", tmp_path / "a.csv", tmp_path / "a.csv")

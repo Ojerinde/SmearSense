@@ -31,7 +31,7 @@ Stronger colour augmentation was considered and not chosen: Tellez et al. (Medic
 
 1. v1 predictions rescored under change A. This isolates the effect of the decision rule.
 2. Four v2 folds, same sources and splits, scored under change A. Against run 1 this isolates the effect of MixStyle.
-3. Confirmatory sets, scored once after runs 1 and 2 are reported: Bowen (thick images agreed by both reviewers) and Lacuna Uganda, each by the four v2 fold models, none of which saw them. The final model trains on all five sources, so it is scored on Bowen only.
+3. Confirmatory sets, scored once after runs 1 and 2 are reported: Bowen (thick images under the selection rule of section 8) and Lacuna Uganda, each by the four v2 fold models, none of which saw them. The final model trains on all five sources, so it is scored on Bowen only.
 
 ## 5. Endpoints
 
@@ -65,3 +65,13 @@ Paired differences resample the same units for both arms. Thresholds, rules and 
 Change C applies to every held-out and test-only source of every fold, with the v1 and v2 models. Because NM-AIST motivated it, its NM-AIST results are labelled exploratory; Bowen and Uganda, not yet scored, remain the confirmatory test of the full recipe, which is v1 or v2 training (by criterion 2), the v1 slide rule, and change C.
 
 **Known limitation of change C.** One factor serves a whole site, which assumes one camera setting per site. NM-AIST holds photographs at two resolutions, 2064 at 3840 × 2160 and 146 at 1640 × 922, and one factor rescales the smaller ones wrongly. The procedure above is applied unchanged; the phone app ties a calibration to the photo size of its probe fields and flags photographs of another size.
+
+## 8. Amendment: Bowen smear type selection
+
+This amendment was made before any model had predicted a Bowen image.
+
+Bowen does not record whether an image shows a thick or a thin film, so smear type is marked by people on a blinded review page that hides the infection status. Two lay reviewers marked all 702 images independently and agreed no better than chance (Cohen's kappa 0.02), so "thick images agreed by both reviewers" would select images close to at random. A nurse then marked the same 702 images on the same page.
+
+**Rule.** The nurse is the reference reader. An image enters the Bowen confirmatory set when the nurse marks it thick and at least one of the two other reviewers also marks it thick. Every other image is left out. Infection status still comes from the publisher's folders, as in section 1.
+
+**Result of the rule.** 474 images enter the set, 219 infected and 255 uninfected. Agreement with the nurse was slight for one reviewer (kappa 0.20) and at chance for the other (kappa 0.02); the pairwise figures are produced by `tools/bowen_agreement.py`. Because smear type rests mainly on one reader, Bowen results are reported with this limitation stated.
