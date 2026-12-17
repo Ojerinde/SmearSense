@@ -98,24 +98,25 @@ function dots() {
   whenSeen(box, () => cells.slice(0, 47).forEach((c, i) => setTimeout(() => c.classList.add("on"), reduced ? 0 : i * 28)));
 }
 
-function tiles(figures, model) {
+function tiles(figures) {
   const names = {
     lacuna_ghana: ["Ghana", "加纳"],
     nlm_bangladesh: ["Bangladesh", "孟加拉国"],
-    nmaist_tanzania: ["NM-AIST, Tanzania", "NM-AIST，坦桑尼亚"],
+    nmaist_tanzania: ["Tanzania", "坦桑尼亚"],
   };
-  const [lo, hi] = model.wbc_scale.range_px;
   const tilePx = figures.tile_px;
   const box = $("tiles");
   const render = () => {
     box.innerHTML = figures.tiles.map((t) => `
-      <div class="tile"><figure>
+      <figure class="tile">
         <img src="assets/${t.file}" alt="" loading="lazy" width="480" height="480">
         <figcaption>${pick(...names[t.source])}
-          <div class="bar"><span class="band" style="left:${(100 * lo) / tilePx}%;width:${(100 * (hi - lo)) / tilePx}%"></span><i data-w="${Math.min(100, (100 * t.wbc_px) / tilePx)}"></i></div>
-          <b>${t.wbc_px} px</b> <span class="muted">${pick("white cell", "白细胞")}</span>
+          <div class="bar"><i data-w="${Math.min(100, (100 * t.wbc_px) / tilePx)}"></i></div>
+          <b>${t.wbc_px} px</b>
         </figcaption>
-      </figure></div>`).join("");
+      </figure>`).join("") + `<p class="tile-note muted">${pick(
+      `One labelled white cell from each site, in the same ${tilePx} px window.`,
+      `每个站点一个已标注的白细胞，处于同样的 ${tilePx} 像素窗口中。`)}</p>`;
     if (box.closest(".reveal").classList.contains("in")) grow();
   };
   const grow = () => box.querySelectorAll(".bar i").forEach((i) => { i.style.width = `${i.dataset.w}%`; });
@@ -319,7 +320,7 @@ async function main() {
   const [figures, model, results] = await Promise.all(
     [fetchJson("assets/figures.json"), fetchJson("scan/model/model.json"), fetchJson("results.json")]);
   if (figures) hero(figures);
-  if (figures && model) tiles(figures, model);
+  if (figures) tiles(figures);
   if (model?.sample_calibration) ruler(model);
   if (results) {
     siteBars(results);

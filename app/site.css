@@ -145,13 +145,13 @@ button { font: inherit; cursor: pointer; }
 
 .shift { display: grid; grid-template-columns: 1fr 1.6fr; gap: 2.4rem; align-items: center; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-.tile figure { margin: 0; }
+.tile { margin: 0; min-width: 0; }
 .tile img { border-radius: 10px; aspect-ratio: 1; object-fit: cover; }
-.tile figcaption { font-size: .85rem; margin-top: .6rem; }
-.tile .bar { position: relative; height: 8px; background: var(--mist); border-radius: 99px; margin: .45rem 0 .25rem; }
+.tile figcaption { font-size: .85rem; margin-top: .6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .bar { position: relative; height: 8px; background: var(--mist); border-radius: 99px; margin: .45rem 0 .25rem; overflow: hidden; }
 .tile .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--teal); border-radius: 99px; transition: width 1.1s cubic-bezier(.2, .7, .2, 1); }
-.tile .bar .band { position: absolute; top: -3px; bottom: -3px; border-left: 1.5px dashed var(--deep); border-right: 1.5px dashed var(--deep); }
 .tile b { font-size: 1.05rem; color: var(--deep); }
+.tile-note { grid-column: 1 / -1; font-size: .82rem; margin: 0; }
 
 /* Method */
 .stepper { display: grid; grid-template-columns: 260px 1fr; gap: 2rem; align-items: start; }
