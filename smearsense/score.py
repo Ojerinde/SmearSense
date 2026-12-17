@@ -473,11 +473,13 @@ def score_fold(pred_dir: Path, roots: list[Path], out: Path, rule: str = "v1", s
         "test_only_bnadapt")
     report["scaled_sources"] = []
     for split in splits:
-        for f in sorted((pred_dir / split).glob("*.jsonl.gz")) if (pred_dir / split).exists() else []:
-            key = f.name.split(".")[0]
-            if scaled is not None and (Path(scaled) / f"{split}_scaled" / f.name).exists():
-                f = Path(scaled) / f"{split}_scaled" / f.name
-                report["scaled_sources"].append(f"{split}/{key}")
+        files = {f.name: f for f in (pred_dir / split).glob("*.jsonl.gz")}
+        if scaled is not None:
+            rescaled = {f.name: f for f in (Path(scaled) / f"{split}_scaled").glob("*.jsonl.gz")}
+            files |= rescaled
+            report["scaled_sources"] += [f"{split}/{name.split('.')[0]}" for name in sorted(rescaled)]
+        for name, f in sorted(files.items()):
+            key = name.split(".")[0]
             coco = labels(found[key])
             labelled = S.get(key).labels.startswith("box")
             report["results"][f"{split}/{key}"] = score_source(key, coco, read_predictions(f), th, labelled)

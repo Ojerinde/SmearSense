@@ -116,7 +116,8 @@ def run_scaled(deim_root: Path, config: Path, checkpoint: Path, roots: list[Path
                val_pred: Path, t_wbc: float, loso=None, device: str = "cuda", shard: int = 0, shards: int = 1) -> dict:
     """Change C (docs/PROTOCOL_V2.md section 7): calibrate each test source's scale and predict it again
     when the factor is not 1, into ``<split>_scaled/<key>.jsonl.gz``. Sources kept at factor 1 keep
-    their original predictions; the log records every calibration."""
+    their original predictions, or are predicted at factor 1 when the fold never predicted them (a
+    source attached after training); the log records every calibration."""
     from .scale import calibrate, reference
 
     jobs, skipped = jobs_for(roots, held_out, loso, adapt=False)
@@ -136,7 +137,8 @@ def run_scaled(deim_root: Path, config: Path, checkpoint: Path, roots: list[Path
         print(
             f"{j['split']}/{j['key']}: factor {cal['factor']:.4f} flagged {cal['flagged']}, {time.time() - t0:.0f} s",
             flush=True)
-        if cal["factor"] != 1.0:
+        predicted = (val_pred.parent / j["split"] / f"{j['key']}.jsonl.gz").exists()
+        if cal["factor"] != 1.0 or not predicted:
             f = cal["factor"]
             rows = ({**r, "scale": f} for r in _rows_scaled(det, store, images, f))
             log["files"][f"{j['split']}_scaled/{j['key']}.jsonl.gz"] = _write(
