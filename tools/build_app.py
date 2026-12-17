@@ -35,6 +35,7 @@ ARMS = [
     ("v2-scaled", "MixStyle detector with calibration", "MixStyle 检测器 + 尺度校准"),
 ]
 NMAIST = "test_only/nmaist_tanzania"
+FOLDS = ("colombia_ins", "lacuna_ghana", "nlm_bangladesh", "shaka_tanzania")
 SAMPLE_SIZE = (3840, 2160)
 
 
@@ -123,6 +124,10 @@ def mean_metric(reports: list[dict], key: str) -> list | None:
     return [sum(values) / len(values), min(values), max(values)]
 
 
+def fold_run(source: str) -> str:
+    return "fold-" + source.replace("_", "-")
+
+
 def arm_of(score_file: Path) -> tuple[str, str] | None:
     """(arm, fold run) of a score file named <run>[-v2][.<rule>][.scaled].json; None for arms not shown."""
     parts = score_file.name[:-len(".json")].split(".")
@@ -146,7 +151,7 @@ def results_json(score_dirs: list[Path]) -> dict:
 
     sets = []
     for held in ("nlm_bangladesh", "colombia_ins"):
-        run = "fold-" + held.replace("_", "-")
+        run = fold_run(held)
         rows, counts = [], None
         for arm, en, zh in ARMS:
             report = found.get(arm, {}).get(run, {}).get("results", {}).get(f"test/{held}")
@@ -170,15 +175,42 @@ def results_json(score_dirs: list[Path]) -> dict:
         en, zh = NAMES["nmaist_tanzania"]
         sets.append({"name": f"{en}, never trained on", "name_zh": f"{zh}（从未训练）",
                      "negatives": counts[0], "positives": counts[1], "rows": rows, "mean": True})
-    return {"sets": sets}
+    return {"sets": sets, "held_out": held_out_json(found), "nmaist_auc": nmaist_auc_json(found)}
+
+
+def report_of(found: dict, arm: str, source: str, key: str) -> dict | None:
+    return found.get(arm, {}).get(fold_run(source), {}).get("results", {}).get(key)
+
+
+def held_out_json(found: dict) -> list[dict]:
+    """Object F1 and slide AUC of the detector on each source it was not trained on."""
+    rows = []
+    for source in FOLDS:
+        if report := report_of(found, "v1", source, f"test/{source}"):
+            en, zh = NAMES[source]
+            rows.append({"name": en, "name_zh": zh, "parasite_f1": report["parasite_objects"]["f1"]["value"],
+                         "wbc_f1": report["wbc_objects"]["f1"]["value"], "auc": report["auc"]["value"]})
+    return rows
+
+
+def nmaist_auc_json(found: dict) -> list[dict]:
+    """NM-AIST slide AUC of each fold model, before and after scale calibration."""
+    rows = []
+    for source in FOLDS:
+        before, after = (report_of(found, arm, source, NMAIST) for arm in ("v1", "v1-scaled"))
+        if before and after:
+            en, zh = NAMES[source]
+            rows.append({"without": en, "without_zh": zh,
+                         "before": before["auc"]["value"], "after": after["auc"]["value"]})
+    return rows
 
 
 def checks_json(export_report: Path, scale_logs: list[Path], app_calibration: Path | None) -> list[dict]:
     """Measured checks of the pipeline and the app, each written from its own output file."""
     gap = read_json(export_report)["check"]["max_score_difference"]
     checks = [{
-        "en": f"The phone runs the trained network itself: exported scores match PyTorch to {gap:.0e}.",
-        "zh": f"手机运行的就是训练好的网络：导出后的得分与 PyTorch 相差不超过 {gap:.0e}。",
+        "en": f"The phone runs the trained network itself: exported scores match PyTorch to {gap:.1e}.",
+        "zh": f"手机运行的就是训练好的网络：导出后的得分与 PyTorch 相差不超过 {gap:.1e}。",
     }]
     if scale_logs:
         held, nmaist = [], []
@@ -226,7 +258,7 @@ def icons(dest: Path) -> None:
         s = size / 64
         img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
         draw = ImageDraw.Draw(img)
-        draw.rounded_rectangle([0, 0, size - 1, size - 1], radius=14 * s, fill="#0f4c4a")
+        draw.rounded_rectangle([0, 0, size - 1, size - 1], radius=14 * s, fill="#0b3c49")
         draw.ellipse([11 * s, 11 * s, 53 * s, 53 * s], fill="#f4eef2")
         draw.ellipse([17.5 * s, 19.5 * s, 30.5 * s, 32.5 * s], fill="#6b4e8c")
         draw.ellipse([36.8 * s, 34.8 * s, 43.2 * s, 41.2 * s], outline="#c0392b", width=round(2.2 * s))

@@ -50,6 +50,9 @@ const TEXT = {
     recalibrate: "Recalibrate",
     otherSize: "Different photo size from calibration.",
     sampleSlide: (status) => `Sample, ${status} smear (NM-AIST)`,
+    guide1: "Try a sample, or photograph a field at 100× oil through the eyepiece.",
+    guide2: `The first ${PROBE_FIELDS} fields calibrate the app to your microscope.`,
+    guide3: "Keep adding fields: 200 white cells for a density, 100 fields before a negative.",
   },
   zh: {
     about: "说明",
@@ -92,6 +95,9 @@ const TEXT = {
     recalibrate: "重新校准",
     otherSize: "照片尺寸与校准时不同。",
     sampleSlide: (status) => `示例，${status === "infected" ? "阳性" : "阴性"}涂片（NM-AIST）`,
+    guide1: "先试用示例，或在 100 倍油镜下通过目镜拍摄一个视野。",
+    guide2: `前 ${PROBE_FIELDS} 个视野用于将应用校准到您的显微镜。`,
+    guide3: "继续添加视野：计满 200 个白细胞得到密度，满 100 个视野才判阴性。",
   },
 };
 
@@ -252,6 +258,7 @@ function render() {
   const noWbc = n >= NO_WBC_FIELDS && wbc === 0 ? `${tr("noWbc", n)} ` : "";
   $("calib").textContent = noWbc + calibrationText();
   $("recalBtn").classList.toggle("hidden", slide.profile === "sample");
+  $("guide").classList.toggle("hidden", n > 0);
   $("fieldsList").replaceChildren(...slide.fields.map(fieldCard).reverse());
 }
 

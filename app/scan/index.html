@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0b3c49">
   <title>SmearSense</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -30,11 +30,16 @@
       </label>
       <label class="button primary" for="photo" data-i18n="addField">Photograph a field</label>
       <input id="photo" type="file" accept="image/*" capture="environment" multiple hidden>
-      <p class="small muted samples">
-        <span data-i18n="trySample">Try a sample:</span>
-        <button id="sampleInf" class="link" data-i18n="infectedSample">infected</button> ·
-        <button id="sampleUninf" class="link" data-i18n="uninfectedSample">uninfected</button>
-      </p>
+      <div class="samples">
+        <span class="small muted" data-i18n="trySample">Try a sample:</span>
+        <button id="sampleInf" class="pill" data-i18n="infectedSample">infected</button>
+        <button id="sampleUninf" class="pill" data-i18n="uninfectedSample">uninfected</button>
+      </div>
+      <ol id="guide" class="guide">
+        <li data-i18n="guide1"></li>
+        <li data-i18n="guide2"></li>
+        <li data-i18n="guide3"></li>
+      </ol>
 
       <div class="panel">
         <span class="chip" id="chip" data-state="empty" data-i18n="noFields">No fields yet</span>

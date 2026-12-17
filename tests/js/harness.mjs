@@ -2,7 +2,7 @@
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { readFile, stat, mkdtemp } from "node:fs/promises";
+import { readFile, stat, mkdtemp, rm } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 
@@ -62,6 +62,8 @@ export async function open(site, pptrDir, exe) {
     await browser.close();
     edge.kill();
     server.close();
+    await sleep(1000);
+    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 }).catch(() => {});
   };
   return { base: `http://127.0.0.1:${server.address().port}`, page, logs, close };
 }
