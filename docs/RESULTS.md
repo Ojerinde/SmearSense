@@ -122,6 +122,29 @@ Criterion 2 is met under both rules. Under the v1 rule the mean AUC rose by 0.04
 
 MixStyle is therefore kept: the full recipe is v2 training, the v1 slide rule and change C, and the final model is trained with MixStyle.
 
+The MixStyle models in the layout of the primary tables, with the v1 slide rule and no resizing of the held-out sources. These are the models behind the phone app and the figures on the poster.
+
+### MixStyle models, held-out source
+
+| Metric | Colombia held out | Ghana held out | NLM held out | Shaka held out |
+|---|---|---|---|---|
+| Sensitivity | 0.93 (0.88 to 0.98) | 0.88 (0.87 to 0.89) | 1.00 (1.00 to 1.00) | 1.00 (0.99 to 1.00) |
+| Specificity | 0.33 (0.08 to 0.58) | 0.83 (0.50 to 1.00) | 0.02 (0.00 to 0.06) | 0.25 (0.00 to 0.50) |
+| AUC | 0.64 (0.43 to 0.83) | 0.86 (0.65 to 0.95) | 0.67 (0.58 to 0.75) | 0.81 (0.61 to 0.98) |
+| Parasite F1 | 0.09 (0.06 to 0.13) | 0.39 (0.38 to 0.40) | 0.42 (0.36 to 0.48) | 0.42 (0.41 to 0.44) |
+| White blood cell F1 | 0.79 (0.77 to 0.80) | 0.80 (0.79 to 0.80) | 0.83 (0.82 to 0.84) | 0.73 (0.69 to 0.75) |
+
+### MixStyle models, NM-AIST before and after change C
+
+| Metric | Arm | Trained without Colombia | Trained without Ghana | Trained without NLM | Trained without Shaka | Mean |
+|---|---|---|---|---|---|---|
+| Sensitivity | Original scale | 0.56 (0.53 to 0.59) | 0.02 (0.01 to 0.02) | 0.48 (0.45 to 0.51) | 0.60 (0.57 to 0.63) | 0.41 |
+| Sensitivity | With change C | 0.64 (0.62 to 0.67) | 0.96 (0.95 to 0.97) | 0.73 (0.71 to 0.76) | 0.93 (0.91 to 0.94) | 0.82 |
+| Specificity | Original scale | 0.71 (0.69 to 0.74) | 1.00 (1.00 to 1.00) | 0.83 (0.80 to 0.85) | 0.77 (0.74 to 0.79) | 0.83 |
+| Specificity | With change C | 0.99 (0.98 to 1.00) | 0.98 (0.97 to 0.99) | 0.98 (0.97 to 0.99) | 0.84 (0.82 to 0.86) | 0.95 |
+| AUC | Original scale | 0.70 (0.68 to 0.72) | 0.51 (0.50 to 0.51) | 0.73 (0.71 to 0.75) | 0.75 (0.73 to 0.77) | 0.67 |
+| AUC | With change C | 0.94 (0.93 to 0.95) | 0.98 (0.97 to 0.98) | 0.92 (0.91 to 0.93) | 0.95 (0.94 to 0.96) | 0.94 |
+
 ## Bowen Nigeria, confirmatory
 
 Bowen was scored once, after criterion 2, with the recipe it picked: the four v2 fold models, the v1 slide rule and change C. No model saw Bowen. The set holds the 474 thick-film images selected under section 8 of [PROTOCOL_V2.md](PROTOCOL_V2.md), 219 infected and 255 uninfected, and a unit is an image.

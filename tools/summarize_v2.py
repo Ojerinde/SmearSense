@@ -102,6 +102,7 @@ def main(argv=None) -> None:
     print(table(rows, head))
     if a.runs:
         change_b(a.runs)
+        mixstyle_models(a.runs)
     if a.runs and a.bowen_run:
         bowen(a.runs / a.bowen_run / "scaled")
 
@@ -131,6 +132,29 @@ def change_b(runs: Path) -> None:
                                                  .get("sensitivity")) for arm in ("v1", "v2")]))
     print("\nSensitivity where every unit is infected, v1 rule:\n")
     print(table(rows, ["Set", "Run 1", "Run 2"]))
+
+
+def mixstyle_models(runs: Path) -> None:
+    """The MixStyle models in the layout of the primary tables: held-out sources, then NM-AIST with change C."""
+    head = ["Metric"] + [f"{n} held out" for _, _, n in FOLDS]
+    held = {src: load(runs / "v2" / "rule-v1", run, "")[f"test/{src}"] for run, src, _ in FOLDS}
+    rows = []
+    for label, get in [("Sensitivity", lambda r: r.get("sensitivity")), ("Specificity", lambda r: r.get("specificity")),
+                       ("AUC", lambda r: r.get("auc")), ("Parasite F1", lambda r: r["parasite_objects"]["f1"]),
+                       ("White blood cell F1", lambda r: r["wbc_objects"]["f1"])]:
+        rows.append((label, [ci(get(held[src])) for _, src, _ in FOLDS]))
+    print("\n### MixStyle models: held-out source\n")
+    print(table(rows, head))
+
+    print("\n### MixStyle models: NM-AIST before and after change C\n")
+    head = ["Metric", "Arm"] + [f"Trained without {n}" for _, _, n in FOLDS] + ["Mean"]
+    arms = [("Original scale", runs / "v2" / "rule-v1"), ("With change C", runs / "v2" / "scaled")]
+    rows = []
+    for metric, label in [("sensitivity", "Sensitivity"), ("specificity", "Specificity"), ("auc", "AUC")]:
+        for arm, folder in arms:
+            ms = [load(folder, run, "")[NM][metric] for run, _, _ in FOLDS]
+            rows.append((label, [arm] + [ci(m) for m in ms] + [f"{sum(m['value'] for m in ms) / len(ms):.2f}"]))
+    print(table(rows, head))
 
 
 def bowen(scaled: Path) -> None:
