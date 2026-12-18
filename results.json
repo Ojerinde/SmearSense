@@ -43,6 +43,44 @@
       0.4516,
       0.6503
      ]
+    },
+    {
+     "arm": "MixStyle detector",
+     "arm_zh": "MixStyle 检测器",
+     "sensitivity": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "specificity": [
+      0.02,
+      0.0,
+      0.06
+     ],
+     "auc": [
+      0.668,
+      0.5811,
+      0.7464
+     ]
+    },
+    {
+     "arm": "MixStyle detector with calibration",
+     "arm_zh": "MixStyle 检测器 + 尺度校准",
+     "sensitivity": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "specificity": [
+      0.02,
+      0.0,
+      0.06
+     ],
+     "auc": [
+      0.668,
+      0.5811,
+      0.7464
+     ]
     }
    ]
   },
@@ -88,6 +126,44 @@
       0.6458,
       0.4083,
       0.8641
+     ]
+    },
+    {
+     "arm": "MixStyle detector",
+     "arm_zh": "MixStyle 检测器",
+     "sensitivity": [
+      0.9318,
+      0.875,
+      0.9773
+     ],
+     "specificity": [
+      0.3333,
+      0.0833,
+      0.5833
+     ],
+     "auc": [
+      0.6439,
+      0.4294,
+      0.8329
+     ]
+    },
+    {
+     "arm": "MixStyle detector with calibration",
+     "arm_zh": "MixStyle 检测器 + 尺度校准",
+     "sensitivity": [
+      0.9318,
+      0.875,
+      0.9773
+     ],
+     "specificity": [
+      0.3333,
+      0.0833,
+      0.5833
+     ],
+     "auc": [
+      0.6439,
+      0.4294,
+      0.8329
      ]
     }
    ]
@@ -135,6 +211,44 @@
       0.8892,
       0.9693
      ]
+    },
+    {
+     "arm": "MixStyle detector",
+     "arm_zh": "MixStyle 检测器",
+     "sensitivity": [
+      0.413725,
+      0.0158,
+      0.597
+     ],
+     "specificity": [
+      0.8268,
+      0.7134,
+      0.9991
+     ],
+     "auc": [
+      0.673725,
+      0.5074,
+      0.7521
+     ]
+    },
+    {
+     "arm": "MixStyle detector with calibration",
+     "arm_zh": "MixStyle 检测器 + 尺度校准",
+     "sensitivity": [
+      0.815625,
+      0.6435,
+      0.9579
+     ],
+     "specificity": [
+      0.9483999999999999,
+      0.8431,
+      0.9907
+     ],
+     "auc": [
+      0.944925,
+      0.9204,
+      0.9781
+     ]
     }
    ],
    "mean": true
@@ -144,62 +258,62 @@
   {
    "name": "Colombia",
    "name_zh": "哥伦比亚",
-   "parasite_f1": 0.1027,
-   "wbc_f1": 0.7978,
-   "auc": 0.6458
+   "parasite_f1": 0.0931,
+   "wbc_f1": 0.7884,
+   "auc": 0.6439
   },
   {
    "name": "Ghana",
    "name_zh": "加纳",
-   "parasite_f1": 0.3252,
-   "wbc_f1": 0.7087,
-   "auc": 0.8353
+   "parasite_f1": 0.3884,
+   "wbc_f1": 0.7992,
+   "auc": 0.8588
   },
   {
    "name": "Bangladesh",
    "name_zh": "孟加拉国",
-   "parasite_f1": 0.3539,
-   "wbc_f1": 0.824,
-   "auc": 0.5557
+   "parasite_f1": 0.4242,
+   "wbc_f1": 0.8321,
+   "auc": 0.668
   },
   {
    "name": "Tanzania (Mkapa)",
    "name_zh": "坦桑尼亚（Mkapa）",
-   "parasite_f1": 0.4313,
-   "wbc_f1": 0.7078,
-   "auc": 0.8036
+   "parasite_f1": 0.4249,
+   "wbc_f1": 0.7261,
+   "auc": 0.8069
   }
  ],
  "nmaist_auc": [
   {
    "without": "Colombia",
    "without_zh": "哥伦比亚",
-   "before": 0.6037,
-   "after": 0.8892
+   "before": 0.7024,
+   "after": 0.9351
   },
   {
    "without": "Ghana",
    "without_zh": "加纳",
-   "before": 0.5026,
-   "after": 0.9693
+   "before": 0.5074,
+   "after": 0.9781
   },
   {
    "without": "Bangladesh",
    "without_zh": "孟加拉国",
-   "before": 0.7254,
-   "after": 0.9143
+   "before": 0.733,
+   "after": 0.9204
   },
   {
    "without": "Tanzania (Mkapa)",
    "without_zh": "坦桑尼亚（Mkapa）",
-   "before": 0.7617,
-   "after": 0.9291
+   "before": 0.7521,
+   "after": 0.9461
   }
  ],
  "checks": [
   {
-   "en": "The phone runs the trained network itself: exported scores match PyTorch to 1.2e-05.",
-   "zh": "手机运行的就是训练好的网络：导出后的得分与 PyTorch 相差不超过 1.2e-05。"
+   "en": "The phone runs the trained network itself: exported scores match PyTorch to 8.6e-06.",
+   "zh": "手机运行的就是训练好的网络：导出后的得分与 PyTorch 相差不超过 8.6e-06。"
   },
   {
    "en": "Calibration left 4 of 4 held-out sites unchanged and resized NM-AIST by ×0.18 to ×0.25.",

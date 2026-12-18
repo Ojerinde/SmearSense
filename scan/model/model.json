@@ -1,15 +1,15 @@
 {
- "version": "fold-shaka-tanzania-v1 (development stand-in)",
- "recipe": "v1",
+ "version": "fold-shaka-tanzania-v2 (development stand-in)",
+ "recipe": "v2",
  "rule": "v1",
  "onnx": "smearsense.onnx",
- "onnx_sha256": "3848bd61770327564728c8dcbda006574a963e528162effe1d77be35d3b45661",
+ "onnx_sha256": "6ae270c88e19712d592a4dbc3d0010a26ae0554085bcd3c6b18ae9ed9ac864f8",
  "thresholds": {
   "parasite": 0.48,
-  "wbc": 0.62
+  "wbc": 0.64
  },
- "slide_cutoff": 1.7,
- "temperature": 0.6037,
+ "slide_cutoff": 3.1,
+ "temperature": 0.5838,
  "refer_below_confidence": 0.0,
  "alpha": 0.1,
  "trained_on": [
@@ -72,13 +72,13 @@
  ],
  "wbc_scale": {
   "per_source_median_px": {
-   "colombia_ins": 82.33832643429184,
-   "lacuna_ghana": 136.14376588618856,
-   "nlm_bangladesh": 80.25107475910377
+   "colombia_ins": 81.97048249217514,
+   "lacuna_ghana": 137.0797578054471,
+   "nlm_bangladesh": 80.18777961759515
   },
   "range_px": [
-   80.25107475910377,
-   136.14376588618856
+   80.18777961759515,
+   137.0797578054471
   ]
  },
  "sample_calibration": {
@@ -92,36 +92,36 @@
   ],
   "stats": {
    "0": [
-    207,
-    172.4
+    145,
+    175.8
    ],
    "1": [
-    189,
-    159.0
+    134,
+    163.2
    ],
    "2": [
-    118,
-    147.7
+    77,
+    199.8
    ],
    "3": [
-    68,
-    157.6
+    56,
+    181.1
    ],
    "4": [
     39,
     110.8
    ],
    "5": [
-    37,
-    73.0
+    36,
+    73.8
    ],
    "6": [
-    9,
-    56.2
+    13,
+    57.3
    ],
    "7": [
-    1,
-    45.3
+    0,
+    0.0
    ],
    "8": [
     0,

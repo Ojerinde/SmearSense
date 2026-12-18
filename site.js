@@ -238,8 +238,8 @@ function slope(results) {
   const draw = (before, after, cls) => chart.append(svg("path", { class: `${cls} draw`, d: `M${left} ${y(before)} L${right} ${y(after)}` }));
   const before = mean("before");
   const after = mean("after");
-  $("aucBefore").textContent = before.toFixed(2);
-  $("aucAfter").textContent = after.toFixed(2);
+  document.querySelectorAll(".aucBefore").forEach((el) => { el.textContent = before.toFixed(2); });
+  document.querySelectorAll(".aucAfter").forEach((el) => { el.textContent = after.toFixed(2); });
 
   const render = () => {
     chart.replaceChildren();
