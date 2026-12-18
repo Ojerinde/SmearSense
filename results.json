@@ -208,6 +208,10 @@
   {
    "en": "On the same 32 photos, the app chose the same scale as the Python pipeline (×0.25).",
    "zh": "在相同的 32 张照片上，应用选择的尺度与 Python 流程相同（×0.25）。"
+  },
+  {
+   "en": "Style mixing in training passed its pre-registered test: mean AUC +0.045 (95% interval +0.020 to +0.071).",
+   "zh": "训练中的风格混合通过预注册检验：平均 AUC 变化 +0.045（95% 区间 +0.020 至 +0.071）。"
   }
  ]
 }
