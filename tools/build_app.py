@@ -32,6 +32,7 @@ NAMES = {
 ARMS = [
     ("v1", "Detector", "检测器"),
     ("v1-scaled", "Detector with calibration", "检测器 + 尺度校准"),
+    ("v2", "MixStyle detector", "MixStyle 检测器"),
     ("v2-scaled", "MixStyle detector with calibration", "MixStyle 检测器 + 尺度校准"),
 ]
 NMAIST = "test_only/nmaist_tanzania"
@@ -129,14 +130,12 @@ def fold_run(source: str) -> str:
 
 
 def arm_of(score_file: Path) -> tuple[str, str] | None:
-    """(arm, fold run) of a score file named <run>[-v2][.<rule>][.scaled].json; None for arms not shown."""
+    """(arm, fold run) of a score file named <run>[-v2][.<rule>][.scaled].json; None for rule v2 files."""
     parts = score_file.name[:-len(".json")].split(".")
     run, tags = parts[0], set(parts[1:])
     if "v2" in tags:
         return None
     model = "v2" if run.endswith("-v2") else "v1"
-    if model == "v2" and "scaled" not in tags:
-        return None
     return model + ("-scaled" if "scaled" in tags else ""), run.removesuffix("-v2")
 
 
@@ -183,10 +182,10 @@ def report_of(found: dict, arm: str, source: str, key: str) -> dict | None:
 
 
 def held_out_json(found: dict) -> list[dict]:
-    """Object F1 and slide AUC of the detector on each source it was not trained on."""
+    """Object F1 and slide AUC of the MixStyle detector on each source it was not trained on."""
     rows = []
     for source in FOLDS:
-        if report := report_of(found, "v1", source, f"test/{source}"):
+        if report := report_of(found, "v2", source, f"test/{source}"):
             en, zh = NAMES[source]
             rows.append({"name": en, "name_zh": zh, "parasite_f1": report["parasite_objects"]["f1"]["value"],
                          "wbc_f1": report["wbc_objects"]["f1"]["value"], "auc": report["auc"]["value"]})
@@ -194,10 +193,10 @@ def held_out_json(found: dict) -> list[dict]:
 
 
 def nmaist_auc_json(found: dict) -> list[dict]:
-    """NM-AIST slide AUC of each fold model, before and after scale calibration."""
+    """NM-AIST slide AUC of each MixStyle fold model, before and after scale calibration."""
     rows = []
     for source in FOLDS:
-        before, after = (report_of(found, arm, source, NMAIST) for arm in ("v1", "v1-scaled"))
+        before, after = (report_of(found, arm, source, NMAIST) for arm in ("v2", "v2-scaled"))
         if before and after:
             en, zh = NAMES[source]
             rows.append({"without": en, "without_zh": zh,
@@ -216,8 +215,10 @@ def checks_json(export_report: Path, scale_logs: list[Path], app_calibration: Pa
     if scale_logs:
         held, nmaist = [], []
         for f in scale_logs:
-            for source, calib in read_json(f)["calibration"].items():
-                (nmaist if source == NMAIST else held).append(calib)
+            log = read_json(f)
+            calibration = log["calibration"]
+            held.append(calibration[f"test/{log['held_out']}"])
+            nmaist.append(calibration[NMAIST])
         unchanged = sum(c["factor"] == 1.0 and not c["flagged"] for c in held)
         lo, hi = min(c["factor"] for c in nmaist), max(c["factor"] for c in nmaist)
         checks.append({

@@ -165,7 +165,7 @@
           <p class="legend"><i class="key wbc"></i><span lang="en">white cells</span><span lang="zh">白细胞</span> <i class="key par"></i><span lang="en">parasites</span><span lang="zh">疟原虫</span></p>
         </article>
         <article class="card reveal">
-          <h3><span lang="en">Fixing the scale lifted NM-AIST from AUC <b id="aucBefore">0.65</b> to <b id="aucAfter">0.93</b>.</span><span lang="zh">校正尺度后，NM-AIST 的 AUC 从 <b>0.65</b> 升至 <b>0.93</b>。</span></h3>
+          <h3><span lang="en">Fixing the scale lifted NM-AIST from AUC <b class="aucBefore"></b> to <b class="aucAfter"></b>.</span><span lang="zh">校正尺度后，NM-AIST 的 AUC 从 <b class="aucBefore"></b> 升至 <b class="aucAfter"></b>。</span></h3>
           <p class="muted small"><span lang="en">Slide AUC of four models, a set none trained on</span><span lang="zh">四个模型的玻片级 AUC，均未在该数据集上训练</span></p>
           <svg id="slope" viewBox="0 0 460 260" role="img" aria-label="NM-AIST AUC before and after calibration"></svg>
           <p class="muted small"><span lang="en">Exploratory: NM-AIST revealed the mismatch that calibration corrects.</span><span lang="zh">探索性结果：尺度不匹配正是由 NM-AIST 发现的。</span></p>
@@ -186,8 +186,8 @@
         <article class="card limits reveal">
           <h3><svg class="i"><use href="assets/icons.svg#triangle-alert"/></svg><span lang="en">What it cannot do yet</span><span lang="zh">目前尚做不到的</span></h3>
           <ul>
-            <li><span lang="en">With Bangladesh held out, all 50 uninfected patients were called infected.</span><span lang="zh">留出孟加拉国时，50 名未感染患者全部被判为阳性。</span></li>
-            <li><span lang="en">Parasite F1 stays between 0.10 and 0.43 on unseen sites.</span><span lang="zh">在未见站点上，原虫 F1 介于 0.10 至 0.43。</span></li>
+            <li><span lang="en">With Bangladesh held out, 49 of 50 uninfected patients were called infected.</span><span lang="zh">留出孟加拉国时，50 名未感染患者中有 49 名被判为阳性。</span></li>
+            <li><span lang="en">Parasite F1 stays between 0.09 and 0.42 on unseen sites.</span><span lang="zh">在未见站点上，原虫 F1 介于 0.09 至 0.42。</span></li>
             <li><span lang="en">A decision rule that failed its pre-registered test is reported and not used.</span><span lang="zh">一项未通过预注册检验的判定规则已如实报告，未被采用。</span></li>
             <li><span lang="en">On 474 Nigerian photos, a test fixed in advance, slide AUC was 0.56 to 0.66 and sensitivity 0.21 to 0.76, below the WHO 90% standard.</span><span lang="zh">在预先固定的 474 张尼日利亚照片上，玻片 AUC 为 0.56 至 0.66，灵敏度为 0.21 至 0.76，低于 WHO 90% 标准。</span></li>
             <li><span lang="en">Uganda is the next fresh test.</span><span lang="zh">乌干达是下一步的全新测试。</span></li>
