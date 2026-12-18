@@ -122,10 +122,24 @@ Criterion 2 is met under both rules. Under the v1 rule the mean AUC rose by 0.04
 
 MixStyle is therefore kept: the full recipe is v2 training, the v1 slide rule and change C, and the final model is trained with MixStyle.
 
+## Bowen Nigeria, confirmatory
+
+Bowen was scored once, after criterion 2, with the recipe it picked: the four v2 fold models, the v1 slide rule and change C. No model saw Bowen. The set holds the 474 thick-film images selected under section 8 of [PROTOCOL_V2.md](PROTOCOL_V2.md), 219 infected and 255 uninfected, and a unit is an image.
+
+| Metric | Trained without Colombia | Trained without Ghana | Trained without NLM | Trained without Shaka | Mean | Range |
+|---|---|---|---|---|---|---|
+| Sensitivity | 0.21 (0.16 to 0.27) | 0.28 (0.22 to 0.35) | 0.50 (0.44 to 0.57) | 0.76 (0.71 to 0.82) | 0.44 | 0.21 to 0.76 |
+| Specificity | 0.76 (0.71 to 0.81) | 0.92 (0.89 to 0.95) | 0.72 (0.66 to 0.78) | 0.48 (0.42 to 0.55) | 0.72 | 0.48 to 0.92 |
+| AUC | 0.56 (0.50 to 0.61) | 0.60 (0.57 to 0.64) | 0.66 (0.61 to 0.71) | 0.65 (0.60 to 0.70) | 0.62 | 0.56 to 0.66 |
+| Referred to a microscopist | 0.24 (0.20 to 0.27) | 0.00 (0.00 to 0.00) | 0.45 (0.41 to 0.49) | 0.00 (0.00 to 0.00) | 0.17 | 0.00 to 0.45 |
+| Infected, called negative, not referred | 0.58 (0.52 to 0.65) | 0.72 (0.65 to 0.78) | 0.26 (0.20 to 0.32) | 0.24 (0.18 to 0.29) | 0.45 | 0.24 to 0.72 |
+
+The recipe does not reach the WHO Level 1 standard of 90% sensitivity on Bowen. No model does: sensitivity ranged from 0.21 to 0.76 and slide AUC from 0.56 to 0.66. Scale is not the cause. Bowen white blood cells measured 126 to 183 px at their own scale, close to the validated range, so three models kept ×1 and the model trained without Colombia used ×0.5. With the same recipe the v2 models reached NM-AIST AUC 0.92 to 0.98, but NM-AIST is exploratory for change C; Bowen is the fresh test, and on it parasite detection at a new site remains the limiting step. Smear type in Bowen rests mainly on one reader, so some selected images may not be thick films.
+
 ## Limits of these results
 
 Specificity rests on NLM (50 uninfected patients) and NM-AIST (1,071 uninfected photographs); for the other held-out sources it rests on 6 to 12 units. A slide result means a slide for Colombia, a patient for NLM and a photograph elsewhere, because that is the finest grouping each source publishes. NM-AIST has smear status but no boxes, so it measures slide calls only.
 
-The Uganda set and the Bowen Nigeria set have not yet been scored, and every choice above was fixed before they are seen, so they serve as fresh tests of whatever changes these results motivate.
+The Uganda set has not yet been scored; every choice above was fixed before it is seen, so it remains a fresh test.
 
 Change C uses one factor per site. NM-AIST holds 146 photographs at 1640 × 922 beside 2,064 at 3840 × 2160, and one factor rescales the smaller ones wrongly; the results above include them as they are.

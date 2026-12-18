@@ -205,7 +205,8 @@ def nmaist_auc_json(found: dict) -> list[dict]:
     return rows
 
 
-def checks_json(export_report: Path, scale_logs: list[Path], app_calibration: Path | None) -> list[dict]:
+def checks_json(export_report: Path, scale_logs: list[Path], app_calibration: Path | None,
+                criterion2: Path | None) -> list[dict]:
     """Measured checks of the pipeline and the app, each written from its own output file."""
     gap = read_json(export_report)["check"]["max_score_difference"]
     checks = [{
@@ -230,6 +231,16 @@ def checks_json(export_report: Path, scale_logs: list[Path], app_calibration: Pa
         checks.append({
             "en": f"On the same {fields} photos, the app chose the same scale as the Python pipeline (×{factor}).",
             "zh": f"在相同的 {fields} 张照片上，应用选择的尺度与 Python 流程相同（×{factor}）。",
+        })
+    if criterion2:
+        mean = read_json(criterion2)["mean"]
+        lo, hi = mean["ci95"]
+        verdict = ("passed", "通过") if mean["change_b_helps"] else ("did not pass", "未通过")
+        checks.append({
+            "en": f"Style mixing in training {verdict[0]} its pre-registered test: mean AUC {mean['difference']:+.3f} "
+                  f"(95% interval {lo:+.3f} to {hi:+.3f}).",
+            "zh": f"训练中的风格混合{verdict[1]}预注册检验：平均 AUC 变化 {mean['difference']:+.3f}"
+                  f"（95% 区间 {lo:+.3f} 至 {hi:+.3f}）。",
         })
     return checks
 
@@ -291,6 +302,7 @@ def main(argv=None) -> None:
     ap.add_argument("--sample-calibration", type=Path, help="the app model's SCALE_LOG.json")
     ap.add_argument("--scale-logs", type=Path, nargs="*", default=[], help="SCALE_LOG.json of every fold")
     ap.add_argument("--app-calibration", type=Path, help="output of tests/js/browser_calibration.mjs")
+    ap.add_argument("--criterion2", type=Path, help="output of tools/criterion2.py under the v1 rule")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
 
@@ -315,7 +327,7 @@ def main(argv=None) -> None:
     (scan / "model" / "model.json").write_text(json.dumps(model, indent=1))
 
     results = results_json(a.scores)
-    results["checks"] = checks_json(a.onnx.with_suffix(".json"), a.scale_logs, a.app_calibration)
+    results["checks"] = checks_json(a.onnx.with_suffix(".json"), a.scale_logs, a.app_calibration, a.criterion2)
     (a.out / "results.json").write_text(json.dumps(results, indent=1, ensure_ascii=False), encoding="utf-8")
 
     icons(scan)
