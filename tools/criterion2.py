@@ -44,12 +44,8 @@ def mean_auc(run: dict, draw: dict[str, list[str]]) -> float:
     return float(np.mean([set_auc(run[name], draw[name]) for name in PRIMARY]))
 
 
-def main(argv=None) -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--run1", type=Path, required=True)
-    ap.add_argument("--run2", type=Path, required=True)
-    a = ap.parse_args(argv)
-    run1, run2 = load(a.run1), load(a.run2)
+def evaluate(run1_dir: Path, run2_dir: Path) -> dict:
+    run1, run2 = load(run1_dir), load(run2_dir)
     keys = {}
     for name in PRIMARY:
         found = {frozenset(t) for t in run1[name] + run2[name]}
@@ -71,7 +67,15 @@ def main(argv=None) -> None:
     result["mean"] = {"run1": round(m1, 4), "run2": round(m2, 4), "difference": round(m2 - m1, 4),
                       "ci95": [round(float(lo), 4), round(float(hi), 4)], "resamples": len(diffs),
                       "change_b_helps": bool(m2 > m1 and lo > 0)}
-    print(json.dumps(result, indent=1))
+    return result
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run1", type=Path, required=True)
+    ap.add_argument("--run2", type=Path, required=True)
+    a = ap.parse_args(argv)
+    print(json.dumps(evaluate(a.run1, a.run2), indent=1))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,11 @@
 """Tables of docs/PROTOCOL_V2.md outcomes for docs/RESULTS.md, read from the score files.
 
     python tools/summarize_v2.py --v1 build/scores_kaggle/scores --rule-v2 build/scores_v1model-v2rule/scores \
-        --scaled build/scores_v1-scaled/scores --scale-logs build/scale_out/*/fold-*/SCALE_LOG.json
+        --scaled build/scores_v1-scaled/scores --scale-logs build/scale_out/*/fold-*/SCALE_LOG.json \
+        --runs build/scores_local --bowen-run v1
+
+``--runs`` holds <run>/rule-<rule>/<fold>.json for run 1 (v1) and run 2 (v2), and <run>/scaled/<fold>.json
+for the recipe criterion 2 picks.
 """
 from __future__ import annotations
 
@@ -9,9 +13,12 @@ import argparse
 import json
 from pathlib import Path
 
+from criterion2 import evaluate
+
 FOLDS = [("fold-colombia-ins", "colombia_ins", "Colombia"), ("fold-lacuna-ghana", "lacuna_ghana", "Ghana"),
          ("fold-nlm-bangladesh", "nlm_bangladesh", "NLM"), ("fold-shaka-tanzania", "shaka_tanzania", "Shaka")]
 NM = "test_only/nmaist_tanzania"
+BOWEN = "test_only/bowen_nigeria"
 
 
 def ci(m: dict | None) -> str:
@@ -41,6 +48,8 @@ def main(argv=None) -> None:
     ap.add_argument("--rule-v2", type=Path, required=True)
     ap.add_argument("--scaled", type=Path, required=True)
     ap.add_argument("--scale-logs", type=Path, nargs="+", required=True)
+    ap.add_argument("--runs", type=Path, help="local scores of run 1 and run 2 (change B) and of the chosen recipe")
+    ap.add_argument("--bowen-run", choices=["v1", "v2"], help="recipe picked by criterion 2, scored on Bowen")
     a = ap.parse_args(argv)
 
     # change A: the v1 models under rule v2, on the primary sets with publisher or full-annotation negatives
@@ -90,6 +99,54 @@ def main(argv=None) -> None:
                           ("missed_not_referred", "Infected, called negative, not referred")]:
         ms = [res[r]["referral"].get(metric) for r, _, _ in FOLDS]
         rows.append((label, [ci(m) for m in ms] + mean_range(ms)))
+    print(table(rows, head))
+    if a.runs:
+        change_b(a.runs)
+    if a.runs and a.bowen_run:
+        bowen(a.runs / a.bowen_run / "scaled")
+
+
+def change_b(runs: Path) -> None:
+    print("\n### Change B: MixStyle, run 1 against run 2 (AUC)\n")
+    sets = [("NLM held out", "fold-nlm-bangladesh", "test/nlm_bangladesh"),
+            ("Colombia held out", "fold-colombia-ins", "test/colombia_ins")]
+    sets += [(f"NM-AIST, trained without {name}", run, NM) for run, _, name in FOLDS]
+    rows = []
+    for label, run, key in sets:
+        rows.append((label, [ci(load(runs / arm / f"rule-{rule}", run, "").get(key, {}).get("auc"))
+                             for rule in ("v1", "v2") for arm in ("v1", "v2")]))
+    verdicts = {rule: evaluate(runs / "v1" / f"rule-{rule}", runs / "v2" / f"rule-{rule}")["mean"]
+                for rule in ("v1", "v2")}
+    rows.append(("Mean over primary sets", [f"{verdicts[rule][arm]:.2f}" for rule in ("v1", "v2")
+                                            for arm in ("run1", "run2")]))
+    print(table(rows, ["Set", "Run 1, v1 rule", "Run 2, v1 rule", "Run 1, rule v2", "Run 2, rule v2"]))
+    for rule, v in verdicts.items():
+        print(f"\nRule {rule}: run 2 minus run 1 {v['difference']:+.3f} "
+              f"(95% paired interval {v['ci95'][0]:+.3f} to {v['ci95'][1]:+.3f}); "
+              f"criterion 2 {'met' if v['change_b_helps'] else 'not met'}.")
+    rows = []
+    for run, src, name in FOLDS:
+        if src in ("lacuna_ghana", "shaka_tanzania"):
+            rows.append((f"{name} held out", [ci(load(runs / arm / "rule-v1", run, "").get(f"test/{src}", {})
+                                                 .get("sensitivity")) for arm in ("v1", "v2")]))
+    print("\nSensitivity where every unit is infected, v1 rule:\n")
+    print(table(rows, ["Set", "Run 1", "Run 2"]))
+
+
+def bowen(scaled: Path) -> None:
+    print("\n### Bowen Nigeria, confirmatory\n")
+    res = {r: load(scaled, r, "")[BOWEN] for r, _, _ in FOLDS}
+    head = ["Metric"] + [f"Trained without {n}" for _, _, n in FOLDS] + ["Mean", "Range"]
+    rows = []
+    for metric, label in [("sensitivity", "Sensitivity"), ("specificity", "Specificity"), ("auc", "AUC")]:
+        ms = [res[r].get(metric) for r, _, _ in FOLDS]
+        rows.append((label, [ci(m) for m in ms] + mean_range(ms)))
+    for metric, label in [("rate", "Referred to a microscopist"),
+                          ("missed_not_referred", "Infected, called negative, not referred")]:
+        ms = [res[r]["referral"].get(metric) for r, _, _ in FOLDS]
+        rows.append((label, [ci(m) for m in ms] + mean_range(ms)))
+    n = res[FOLDS[0][0]]
+    print(f"{n['positive_groups']} infected and {n['negative_groups']} uninfected images.\n")
     print(table(rows, head))
 
 

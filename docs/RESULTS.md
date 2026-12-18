@@ -104,6 +104,24 @@ Change C left all four held-out sources at their own scale, each with a median w
 
 Because NM-AIST revealed the mismatch that change C corrects, its NM-AIST results are exploratory. They show what a magnification mismatch costs and that white blood cells can measure and remove it without labels; the confirmatory test of the full recipe is on the Uganda and Bowen sets.
 
+### Change B: MixStyle, run 1 against run 2 (AUC)
+
+Run 2 retrains the four folds with MixStyle on the same sources and splits. Both runs are scored at the original scale, as criterion 2 specifies.
+
+| Set | Run 1, v1 rule | Run 2, v1 rule | Run 1, rule v2 | Run 2, rule v2 |
+|---|---|---|---|---|
+| NLM held out | 0.56 (0.45 to 0.65) | 0.67 (0.58 to 0.75) | 0.32 (0.22 to 0.41) | 0.46 (0.37 to 0.55) |
+| Colombia held out | 0.65 (0.41 to 0.86) | 0.64 (0.43 to 0.83) | 0.64 (0.41 to 0.86) | 0.65 (0.44 to 0.84) |
+| NM-AIST, trained without Colombia | 0.60 (0.58 to 0.63) | 0.70 (0.68 to 0.72) | 0.49 (0.46 to 0.51) | 0.61 (0.59 to 0.63) |
+| NM-AIST, trained without Ghana | 0.50 (0.50 to 0.50) | 0.51 (0.50 to 0.51) | 0.50 (0.50 to 0.50) | 0.51 (0.50 to 0.51) |
+| NM-AIST, trained without NLM | 0.73 (0.70 to 0.75) | 0.73 (0.71 to 0.75) | 0.47 (0.44 to 0.49) | 0.42 (0.40 to 0.44) |
+| NM-AIST, trained without Shaka | 0.76 (0.74 to 0.78) | 0.75 (0.73 to 0.77) | 0.50 (0.47 to 0.52) | 0.52 (0.49 to 0.54) |
+| Mean over primary sets | 0.62 | 0.66 | 0.48 | 0.54 |
+
+Criterion 2 is met under both rules. Under the v1 rule the mean AUC rose by 0.045 (95% paired interval 0.020 to 0.071); under rule v2 by 0.058 (0.035 to 0.084). The gain is concentrated: NLM held out rose from 0.56 to 0.67 (0.32 to 0.46 under rule v2), and NM-AIST in the model trained without Colombia from 0.60 to 0.70 under the v1 rule and from 0.49 to 0.61 under rule v2. Colombia held out and the other three NM-AIST models moved by 0.01 or less under the v1 rule; under rule v2 the model trained without Shaka rose from 0.50 to 0.52 and the model trained without NLM fell from 0.47 to 0.42. Sensitivity on Ghana held out, where every unit is infected, rose from 0.84 to 0.88; Shaka stayed at 0.99 to 1.00.
+
+MixStyle is therefore kept: the full recipe is v2 training, the v1 slide rule and change C, and the final model is trained with MixStyle.
+
 ## Limits of these results
 
 Specificity rests on NLM (50 uninfected patients) and NM-AIST (1,071 uninfected photographs); for the other held-out sources it rests on 6 to 12 units. A slide result means a slide for Colombia, a patient for NLM and a photograph elsewhere, because that is the finest grouping each source publishes. NM-AIST has smear status but no boxes, so it measures slide calls only.
