@@ -1,5 +1,5 @@
 // Offline cache, plus the cross-origin isolation headers multithreaded WebAssembly needs on static hosts.
-const CACHE = "smearsense-8db8c62f69ea";
+const CACHE = "smearsense-46e21f1c5660";
 const CORE = ["./", "index.html", "app.js", "decision.js", "detector.js", "scale.js", "style.css", "icon.svg",
   "manifest.webmanifest", "model/model.json", "vendor/ort.all.min.js"];
 
