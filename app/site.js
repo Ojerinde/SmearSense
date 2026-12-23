@@ -48,6 +48,7 @@ function setLang(next) {
   root.lang = zh() ? "zh-CN" : "en";
   $("lang").textContent = zh() ? "English" : "中文";
   localStorage.setItem("smearsense-lang", lang);
+  document.querySelectorAll(`video[lang]:not([lang="${lang}"])`).forEach((video) => video.pause());
   renderers.forEach((render) => render());
 }
 
